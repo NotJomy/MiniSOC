@@ -5,7 +5,7 @@ Real-time security monitoring platform (learning + portfolio project). Next.js (
 Current state and next steps: @docs/PROGRESS.md — milestones: @docs/ROADMAP.md.
 Other docs (read on demand): docs/ARCHITECTURE, PROTOCOL, DATABASE, SECURITY, DEPLOYMENT, PROJECT.
 
-## Commands (available from M1)
+## Commands
 - `npm run dev | lint | typecheck | test | build`
 - Filter long output (`| tail -40`).
 
