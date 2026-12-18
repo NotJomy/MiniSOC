@@ -1,0 +1,28 @@
+# Security
+
+Secure by design. Details of mechanisms live in ARCHITECTURE.md; this file maps threats to mitigations and milestones.
+
+## Threat model (STRIDE, per component)
+| Component | Threat | Mitigation | M |
+|---|---|---|---|
+| Ingest API | Spoofing agent | hashed per-agent tokens, revocation | M2 |
+| Ingest API | Replay / duplicates | timestamp window + unique `event_id` | M2 |
+| Ingest API | Tampering/injection, oversized payloads | Zod strict, size limits, parameterized queries | M2 |
+| Ingest API | DoS | Postgres rate limit, body cap, Vercel Firewall | M2/M6 |
+| Dashboard | XSS via attacker-controlled log data | React escaping, no raw HTML, CSP, truncation | M1 |
+| Dashboard | Cross-user data leak | RLS + isolation tests | M1 |
+| Realtime/WS | Unauthorized subscription, CSWSH | JWT auth (no cookies), RLS-filtered changes, one channel/page | M1 |
+| Realtime/WS | Message flooding / backpressure | UI throttle + cap, server quotas | M3/M6 |
+| Demo | Abuse (storage/cost), anon sign-in spam | quotas, TTL, rate limit, CAPTCHA if needed | M6 |
+| Demo | Access to private data/agents | RLS + no agents in demo mode | M1/M6 |
+| Secrets | Service-role key leak | server-only env, `.env*` ignored + denied in Claude settings | all |
+| Audit | Repudiation | append-only `audit_log` | M2 |
+
+## OWASP coverage
+Top 10 and WebSocket Security Cheat Sheet are walked through in M6 `/security-review`; this table is updated with results.
+
+## Offensive testing policy
+Only against our own, authorized environments (local or own Vercel/Supabase project). Lab vulnerable servers bind to localhost only.
+
+## Checklist per PR
+No secrets in diff · RLS on new tables + test · Zod on new inputs · no raw HTML from data · no new dependency without justification.
