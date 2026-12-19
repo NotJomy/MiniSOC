@@ -16,3 +16,11 @@ export function parsePublicEnv(source: Record<string, string | undefined>): Publ
   }
   return result.data;
 }
+
+// NEXT_PUBLIC_* must be referenced statically so Next.js can inline them in the browser bundle.
+export function getPublicEnv(): PublicEnv {
+  return parsePublicEnv({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  });
+}
