@@ -8,6 +8,6 @@ export default defineConfig(({ mode }) => ({
     environment: "node",
     // Public vars only (NEXT_PUBLIC_*), loaded for integration tests.
     env: loadEnv(mode, process.cwd(), "NEXT_PUBLIC_"),
-    include: ["tests/**/*.test.ts", "src/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],
   },
 }));
