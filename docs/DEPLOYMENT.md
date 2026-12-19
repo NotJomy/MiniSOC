@@ -8,7 +8,7 @@ Only platform for the app: **Vercel**. Backend services: **Supabase**. No other 
 | `NEXT_PUBLIC_SUPABASE_URL` | client+server | public |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client+server | public, protected by RLS |
 | `SUPABASE_SERVICE_ROLE_KEY` | **server only** | never prefix `NEXT_PUBLIC_`, never commit |
-Provide `.env.example` with names only; real values in `.env.local` (git-ignored) and Vercel project settings.
+Real values go in `.env.local` (git-ignored) and Vercel project settings.
 
 ## Setup (filled in during M1)
 1. Create Supabase project; enable anonymous sign-ins and email magic link; set auth redirect URLs.

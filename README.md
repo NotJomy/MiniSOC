@@ -24,7 +24,7 @@ docs/                                  project documentation
 ```
 
 ## Quickstart
-Available from M1 (`npm install`, `.env.local` from `.env.example`, `npm run dev`).
+`npm install`, create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then `npm run dev`.
 
 ## Docs
 [PROJECT](docs/PROJECT.md) · [ROADMAP](docs/ROADMAP.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [PROTOCOL](docs/PROTOCOL.md) · [DATABASE](docs/DATABASE.md) · [SECURITY](docs/SECURITY.md) · [DEPLOYMENT](docs/DEPLOYMENT.md) · [PROGRESS](docs/PROGRESS.md)
