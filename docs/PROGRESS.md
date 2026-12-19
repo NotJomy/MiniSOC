@@ -23,8 +23,7 @@ M1.4 done: `POST /api/demo/simulate` (3 scenarios), Simulate buttons, security h
 - UI: square corners only (no rounded boxes).
 
 ## Pending / open
-- Secret-scanning hook: decide in M1.
-- Verify Vercel/Supabase free-plan limits (M1).
+- Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M1.5 — public Vercel deploy (needs owner approval to start).
+M1.5 — in progress: waiting for the owner to import the repo into Vercel.

@@ -7,19 +7,25 @@ Only platform for the app: **Vercel**. Backend services: **Supabase**. No other 
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | client+server | public |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client+server | public, protected by RLS |
-| `SUPABASE_SERVICE_ROLE_KEY` | **server only** | never prefix `NEXT_PUBLIC_`, never commit |
+| `SUPABASE_SERVICE_ROLE_KEY` | **server only** | not used in M1, do not set it; never prefix `NEXT_PUBLIC_`, never commit |
 Real values go in `.env.local` (git-ignored) and Vercel project settings.
 
-## Setup (filled in during M1)
-1. Create Supabase project; enable anonymous sign-ins and email magic link; set auth redirect URLs.
-2. Link repo to Vercel; set env vars; production branch `main`.
-3. Apply migrations with Supabase CLI via `npx` (no Docker).
-4. Verify public URL, WSS connection in DevTools, security headers.
+## Setup
+1. Supabase: enable anonymous sign-ins; run `supabase/migrations/*.sql` (SQL Editor or CLI).
+2. Vercel: import the GitHub repo (framework Next.js, root `./`, production branch `main`).
+3. Set both `NEXT_PUBLIC_*` variables **before the first build**: they are inlined into the bundle and the CSP is derived from the URL at build time. Changing them requires a redeploy.
+4. Supabase → Authentication → URL Configuration: set Site URL to the Vercel domain.
+5. Verify: public URL in a private window, "Live" status and WSS in DevTools, two sessions isolated, security headers.
 
-## Free-plan limits (TO VERIFY in M1 from official docs — record value + date)
-- Vercel Hobby: non-commercial use, function duration, cron frequency, no persistent WebSockets.
-- Supabase Free: DB size, Realtime concurrent connections and messages/s, inactivity pause, MAU incl. anonymous users.
-- Last verified: _not yet_.
+## Free-plan limits (checked 2026-12-19 against official pages)
+| Service | Limit | Source |
+|---|---|---|
+| Vercel Hobby | functions 300 s default and max; crons once per day at most | vercel.com/docs/functions/limitations, /docs/cron-jobs/usage-and-pricing |
+| Vercel Hobby | non-commercial personal use only (seen in search results of the fair-use guidelines on 2026-12-18; a direct fetch did not find the sentence — confirm) | vercel.com/docs/limits/fair-use-guidelines |
+| Supabase Free | 500 MB DB per project; 5 GB egress; 50,000 MAU; project paused after 1 week of inactivity | supabase.com/pricing |
+| Supabase Realtime | 200 concurrent connections; 100 messages/s; 2 M messages/month | supabase.com/pricing, /docs/guides/realtime/limits |
+| Supabase Auth | anonymous sign-ins limited to 30/hour per IP (configurable) | supabase.com/docs/guides/auth/auth-anonymous |
 
 ## Operations
-Keep-alive for the paused-project risk (manual ping or scheduled GitHub Action) — decide in M1/M6.
+- Paused project: restore from the Supabase dashboard. Keep-alive is manual for now.
+- Anonymous users accumulate and are not cleaned automatically; delete old ones from the dashboard. Automate and consider CAPTCHA in M6.
