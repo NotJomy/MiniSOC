@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv } from "@/lib/env";
 
@@ -28,4 +29,17 @@ export async function refreshSession(request: NextRequest): Promise<NextResponse
 
   await supabase.auth.getClaims();
   return response;
+}
+
+/** Client acting as the caller of a route handler (their cookies, their RLS). */
+export async function createRequestClient() {
+  const env = getPublicEnv();
+  const store = await cookies();
+  return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (cookiesToSet) =>
+        cookiesToSet.forEach(({ name, value, options }) => store.set(name, value, options)),
+    },
+  });
 }

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { eventRowSchema, MAX_LIVE_EVENTS, type EventRow } from "@/lib/events";
+import { eventRowSchema, MAX_LIVE_EVENTS, type EventRow, type NewEvent } from "@/lib/events";
 
 const COLUMNS = "id, ts, source, severity, action, outcome, src_ip, user_name, host, message";
 
@@ -54,4 +54,13 @@ export async function subscribeToEvents(
   return () => {
     void client.removeChannel(channel);
   };
+}
+
+/** Returns the database error code (SQLSTATE) on failure, or null on success. */
+export async function insertDemoEvents(
+  client: SupabaseClient,
+  events: NewEvent[],
+): Promise<string | null> {
+  const { error } = await client.rpc("insert_demo_events", { p_events: events });
+  return error ? error.code || "unknown" : null;
 }

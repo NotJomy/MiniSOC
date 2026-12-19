@@ -28,3 +28,13 @@ export function mergeEvents(
   for (const e of incoming) byId.set(e.id, e);
   return [...byId.values()].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)).slice(0, limit);
 }
+
+/** Shape accepted by the `insert_demo_events` database function. */
+export type NewEvent = Pick<EventRow, "ts" | "source" | "severity" | "action" | "outcome"> & {
+  category: string;
+  src_ip?: string;
+  user_name?: string;
+  host?: string;
+  message?: string;
+  metadata?: Record<string, string | number>;
+};
