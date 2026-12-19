@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M1 — in progress (M1.1 and M1.2 done)
+## Current: M1 — in progress (M1.1–M1.3 done)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -10,6 +10,7 @@ Note: shadcn CLI added an unfamiliar `cn` npm package; replaced with clsx + tail
 Note: Next 16 ships docs in `node_modules/next/dist/docs/` (see AGENTS.md); consult before using unfamiliar APIs.
 
 M1.2 done: `events` table + RLS + `insert_demo_events` applied to the Supabase project (via SQL Editor, so CLI migration history does not record it); 7 integration tests (two anonymous users, quotas, 200-row cap) pass against it, 10/10 total.
+M1.3 done: anonymous session, session proxy (Next 16 `proxy.ts`), Live Events page over Realtime with backfill on (re)connect; 14/14 tests incl. Realtime isolation. Not yet checked by hand in a browser (needs the M1.4 simulate button for visible events).
 
 ## Decisions
 - Monolithic Next.js at repo root (no `client/`/`server/`).
@@ -25,4 +26,4 @@ M1.2 done: `events` table + RLS + `insert_demo_events` applied to the Supabase p
 - Verify Vercel/Supabase free-plan limits (M1).
 
 ## Next
-M1.3 — anonymous session + Live Events over Realtime (needs owner approval to start).
+M1.4 — demo simulator + security headers (needs owner approval to start).
