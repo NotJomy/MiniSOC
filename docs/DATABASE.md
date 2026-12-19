@@ -15,6 +15,8 @@
 
 `insert_demo_events` rules: caller must be authenticated **and** anonymous (`is_anonymous` claim); batch 1–20; ≤10 calls/min/user; rolling cap of 200 rows/user (oldest dropped); opportunistic TTL delete of demo rows older than 24 h (≤100 per call); `owner_id` always `auth.uid()`, `is_demo = true`, never taken from the payload.
 
+Since `20261219000000_demo_limits`: demo messages ≤256 chars, metadata ≤512 bytes, recent `ts` only, a global rolling cap of 20,000 demo rows, and the publication sends inserts only.
+
 `events` is in the `supabase_realtime` publication; subscribers receive only rows allowed by the SELECT policy.
 
 ## Planned (later milestones)

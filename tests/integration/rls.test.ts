@@ -89,6 +89,10 @@ describe.skipIf(!enabled)("events RLS + insert_demo_events (real Supabase)", () 
     expect(badSeverity.error).not.toBeNull();
     const longMessage = await a.c.rpc("insert_demo_events", { p_events: [ev({ message: "x".repeat(1025) })] });
     expect(longMessage.error).not.toBeNull();
+    for (const overrides of [{ message: "x".repeat(257) }, { ts: "infinity" }]) {
+      const r = await a.c.rpc("insert_demo_events", { p_events: [ev(overrides)] });
+      expect(r.error).not.toBeNull();
+    }
   });
 
   it("ignores a spoofed owner_id inside the payload", async () => {
