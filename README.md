@@ -2,7 +2,9 @@
 
 A lightweight security event monitoring platform: agents send events over HTTPS, deterministic rules raise alerts, and a dashboard shows everything live over WebSocket (Supabase Realtime). Built as a learning and portfolio project.
 
-> Status: M0 (planning). Public demo URL: _coming in M1_.
+> Status: M1. Public demo: https://minisoc.vercel.app (simulated data only).
+
+Working today: isolated anonymous demo session, event simulator and Live Events over Supabase Realtime. Ingestion, detection, alerts and agents are next (see [ROADMAP](docs/ROADMAP.md)).
 
 ## Modes
 - **Public Demo** — simulated data only, per-visitor isolated session.
@@ -24,7 +26,7 @@ docs/                                  project documentation
 ```
 
 ## Quickstart
-`npm install`, create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then `npm run dev`.
+`npm install`, create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then `npm run dev`. Note: with those variables set, `npm test` also runs integration tests that create users and rows in that Supabase project.
 
 ## Docs
 [PROJECT](docs/PROJECT.md) · [ROADMAP](docs/ROADMAP.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [PROTOCOL](docs/PROTOCOL.md) · [DATABASE](docs/DATABASE.md) · [SECURITY](docs/SECURITY.md) · [DEPLOYMENT](docs/DEPLOYMENT.md) · [PROGRESS](docs/PROGRESS.md)
