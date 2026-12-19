@@ -26,3 +26,6 @@ Only against our own, authorized environments (local or own Vercel/Supabase proj
 
 ## Checklist per PR
 No secrets in diff · RLS on new tables + test · Zod on new inputs · no raw HTML from data · no new dependency without justification.
+
+## Known limitations
+- CSP allows `'unsafe-inline'` scripts (Next.js inline bootstrap). A nonce policy would make every page dynamic; revisit in M6. Primary XSS defense remains React escaping (covered by a test).
