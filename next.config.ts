@@ -23,6 +23,14 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+  // Tailwind is compiled by this loader (there is no PostCSS config): removing it unstyles the app.
+  turbopack: {
+    rules: {
+      "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
+    },
+  },
   poweredByHeader: false,
   async headers() {
     return [
