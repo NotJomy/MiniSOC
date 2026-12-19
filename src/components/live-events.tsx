@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { EventsTable } from "@/components/events-table";
 import { SimulateControls } from "@/components/simulate-controls";
 import { fetchRecentEvents, subscribeToEvents, type ConnectionStatus } from "@/data/events";
-import { ensureSession, getBrowserClient } from "@/data/supabase/browser";
+import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/browser";
 import { mergeEvents, type EventRow } from "@/lib/events";
 import { cn } from "@/lib/utils";
 
@@ -21,8 +21,12 @@ export function LiveEvents() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [status, setStatus] = useState<ConnectionStatus | "error">("connecting");
 
+  // Bumped when the user changes, to resubscribe with the new owner id.
+  const [generation, setGeneration] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
+    let stopWatching: (() => void) | undefined;
     let unsubscribe: (() => void) | undefined;
     let buffer: EventRow[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -40,7 +44,14 @@ export function LiveEvents() {
 
     async function start() {
       const userId = await ensureSession();
+      if (cancelled) return;
       const client = getBrowserClient();
+      stopWatching = onUserChange((id) => {
+        if (id === userId) return;
+        setEvents([]);
+        setStatus("connecting");
+        setGeneration((n) => n + 1);
+      });
       const backfill = () =>
         fetchRecentEvents(client).then(
           (rows) => !cancelled && push(rows),
@@ -64,8 +75,9 @@ export function LiveEvents() {
       cancelled = true;
       clearTimeout(timer);
       unsubscribe?.();
+      stopWatching?.();
     };
-  }, []);
+  }, [generation]);
 
   return (
     <section>

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { eventRowSchema, MAX_LIVE_EVENTS, type EventRow, type NewEvent } from "@/lib/events";
+import { eventRowSchema, MAX_LIVE_EVENTS, type EventRow, parseEventRows, type NewEvent } from "@/lib/events";
 
 const COLUMNS = "id, ts, source, severity, action, outcome, src_ip, user_name, host, message";
 
@@ -10,7 +10,7 @@ export async function fetchRecentEvents(client: SupabaseClient): Promise<EventRo
     .order("ts", { ascending: false })
     .limit(MAX_LIVE_EVENTS);
   if (error) throw new Error("Could not load events");
-  return eventRowSchema.array().parse(data);
+  return parseEventRows(data);
 }
 
 export type ConnectionStatus = "connecting" | "live" | "reconnecting";
@@ -43,7 +43,8 @@ export async function subscribeToEvents(
     )
     // The server confirms the database stream separately from the channel join.
     .on("system", {}, (message: { extension?: string; status?: string }) => {
-      if (message.extension !== "postgres_changes" || message.status !== "ok") return;
+      if (message.extension !== "postgres_changes") return;
+      if (message.status !== "ok") return handlers.onStatus("reconnecting");
       handlers.onStatus("live");
       handlers.onReady();
     })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeEvents, type EventRow } from "@/lib/events";
+import { mergeEvents, parseEventRows, type EventRow } from "@/lib/events";
 
 const row = (id: string, second: number): EventRow => ({
   id,
@@ -32,5 +32,12 @@ describe("mergeEvents", () => {
       "c",
       "b",
     ]);
+  });
+});
+
+describe("parseEventRows", () => {
+  it("skips a malformed row instead of failing the whole list", () => {
+    const good = { ...row("x", 1), id: "3f0f8c3e-8f6a-4c2b-9d55-1f2a9a7b4c11" };
+    expect(parseEventRows([good, { ...good, severity: "bogus" }])).toEqual([good]);
   });
 });

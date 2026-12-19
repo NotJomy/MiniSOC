@@ -38,3 +38,11 @@ export type NewEvent = Pick<EventRow, "ts" | "source" | "severity" | "action" | 
   message?: string;
   metadata?: Record<string, string | number>;
 };
+
+/** Keeps the valid rows: one malformed row must not hide all the others. */
+export function parseEventRows(rows: readonly unknown[]): EventRow[] {
+  return rows.flatMap((row) => {
+    const parsed = eventRowSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
