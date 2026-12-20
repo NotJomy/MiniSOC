@@ -6,8 +6,8 @@ export default defineConfig(({ mode }) => ({
   plugins: [tsconfigPaths()],
   test: {
     environment: "node",
-    // Public vars only (NEXT_PUBLIC_*), loaded for integration tests.
-    env: loadEnv(mode, process.cwd(), "NEXT_PUBLIC_"),
+    // Public vars plus the service-role key, loaded for integration tests only (test process).
+    env: loadEnv(mode, process.cwd(), ["NEXT_PUBLIC_", "SUPABASE_SERVICE_ROLE_KEY"]),
     include: ["tests/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],
   },
 }));
