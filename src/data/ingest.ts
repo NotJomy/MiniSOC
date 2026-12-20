@@ -3,7 +3,11 @@ import { getAdminClient } from "@/data/supabase/admin";
 /** SQLSTATE raised by `ingest_events` when the agent is unknown or was revoked meanwhile. */
 const AGENT_REJECTED = "28000";
 
+/** SQLSTATE raised by `ingest_events` for a malformed batch or out-of-range timestamps. */
+const INVALID_BATCH = "22023";
+
 export class AgentRejectedError extends Error {}
+export class InvalidBatchError extends Error {}
 
 /** Atomic fixed-window counter in Postgres. True while within the limit. */
 export async function consumeRateLimit(
@@ -27,6 +31,7 @@ export async function ingestEvents(agentId: string, events: readonly object[]): 
     p_events: events,
   });
   if (error?.code === AGENT_REJECTED) throw new AgentRejectedError();
+  if (error?.code === INVALID_BATCH) throw new InvalidBatchError();
   if (error || typeof data !== "number") throw new Error("Could not store events");
   return data;
 }

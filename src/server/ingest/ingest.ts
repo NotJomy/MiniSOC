@@ -1,5 +1,5 @@
 import { findActiveAgentByTokenHash } from "@/data/agents";
-import { AgentRejectedError, consumeRateLimit, ingestEvents } from "@/data/ingest";
+import { AgentRejectedError, consumeRateLimit, ingestEvents, InvalidBatchError } from "@/data/ingest";
 import { hashToken, parseBearer } from "@/lib/agent-token";
 import { isTimestampFresh, parseIngestBody, toDbEvent } from "@/lib/ingest";
 
@@ -55,6 +55,7 @@ export async function handleIngest(
     return { kind: "ok", accepted: inserted, duplicates: events.length - inserted };
   } catch (error) {
     if (error instanceof AgentRejectedError) return { kind: "unauthorized" };
+    if (error instanceof InvalidBatchError) return { kind: "invalid" };
     console.error("ingest failed:", error instanceof Error ? error.message : "unknown error");
     return { kind: "failed" };
   }

@@ -154,6 +154,44 @@ describe.skipIf(!enabled)("ingestion schema (real Supabase)", () => {
     expect(results.reduce((sum, r) => sum + (r.data as number), 0)).toBe(1);
   });
 
+  it("two agents of one owner can both store the same event_id (idempotency is per agent)", async () => {
+    const second = await newAgent(a.id);
+    const e = ev();
+    const r1 = await service.rpc("ingest_events", { p_agent_id: agentId, p_events: [e] });
+    const r2 = await service.rpc("ingest_events", { p_agent_id: second, p_events: [e] });
+    expect([r1.data, r2.data]).toEqual([1, 1]);
+    const { count } = await service
+      .from("events")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", e.event_id);
+    expect(count).toBe(2);
+  });
+
+  it("rejects out-of-range timestamps instead of reporting them as duplicates", async () => {
+    const old = ev({ ts: new Date(Date.now() - 8 * 86_400_000).toISOString() });
+    const r = await service.rpc("ingest_events", { p_agent_id: agentId, p_events: [old] });
+    expect(r.error?.code).toBe("22023");
+  });
+
+  it("the demo rolling cap never deletes real ingested events", async () => {
+    const owner = await anonymousUser();
+    const id = await newAgent(owner.id);
+    const batch = () => Array.from({ length: 100 }, () => ev());
+    for (let i = 0; i < 2; i++) {
+      const r = await service.rpc("ingest_events", { p_agent_id: id, p_events: batch() });
+      expect(r.data).toBe(100);
+    }
+    const sim = await owner.c.rpc("insert_demo_events", { p_events: [ev({ event_id: undefined })] });
+    expect(sim.error).toBeNull();
+    const { count } = await service
+      .from("events")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", owner.id)
+      .eq("is_demo", false);
+    expect(count).toBe(200);
+    await service.auth.admin.deleteUser(owner.id);
+  }, 60_000);
+
   it("rejects a revoked agent", async () => {
     const id = await newAgent(a.id);
     await service.from("agents").update({ revoked_at: new Date().toISOString() }).eq("id", id);
