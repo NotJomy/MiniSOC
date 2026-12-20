@@ -89,5 +89,7 @@ describe.skipIf(!enabled)("agent-token CLI (real Supabase)", () => {
     expect(run("create", "--owner", randomUUID(), "--name", "x").status).toBe(1); // unknown user
     expect(run("revoke", randomUUID()).status).toBe(1); // unknown agent
     expect(run("bogus").status).toBe(1);
+    // A flag must not be swallowed as the value of the previous flag.
+    expect(run("create", "--name", "--owner", randomUUID()).status).toBe(1);
   }, 60_000);
 });

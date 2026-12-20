@@ -20,7 +20,8 @@ function fail(message: string): never {
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : undefined;
+  const value = i >= 0 ? args[i + 1] : undefined;
+  return value?.startsWith("--") ? undefined : value;
 }
 
 function connect(): SupabaseClient {
@@ -65,9 +66,10 @@ async function create(db: SupabaseClient, args: string[]) {
   });
   if (error) fail(`Could not create agent: ${error.message}`);
 
-  await audit(db, owner, id, "agent.create", { name, prefix: tokenPrefix(token) });
+  // Print first: the agent row exists already, so the token must not be lost if the audit write fails.
   console.log(`Agent created: ${id}`);
   console.log(`Token (shown ONCE, store it now): ${token}`);
+  await audit(db, owner, id, "agent.create", { name, prefix: tokenPrefix(token) });
 }
 
 async function revoke(db: SupabaseClient, args: string[]) {
