@@ -7,7 +7,7 @@ Only platform for the app: **Vercel**. Backend services: **Supabase**. No other 
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | client+server | public |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client+server | public, protected by RLS |
-| `SUPABASE_SERVICE_ROLE_KEY` | **server only** | not used in M1, do not set it; never prefix `NEXT_PUBLIC_`, never commit |
+| `SUPABASE_SERVICE_ROLE_KEY` | **server only** | required from M2 (`/api/ingest`); mark as Sensitive in Vercel; never prefix `NEXT_PUBLIC_`, never commit. Without it ingest answers 500 |
 Real values go in `.env.local` (git-ignored) and Vercel project settings.
 
 ## Setup
@@ -25,6 +25,9 @@ Real values go in `.env.local` (git-ignored) and Vercel project settings.
 | Supabase Free | 500 MB DB per project; 5 GB egress; 50,000 MAU; project paused after 1 week of inactivity | supabase.com/pricing |
 | Supabase Realtime | 200 concurrent connections; 100 messages/s; 2 M messages/month | supabase.com/pricing, /docs/guides/realtime/limits |
 | Supabase Auth | anonymous sign-ins limited to 30/hour per IP (configurable) | supabase.com/docs/guides/auth/auth-anonymous |
+
+## Agent tokens
+Created locally, never over HTTP: `npm run agent-token -- create --owner <user-uuid> --name <name>` (loads `.env.local`; the token is printed once). `revoke <agent-id>` takes effect on the next request. The CLI needs the same service-role key and is not deployed.
 
 ## Operations
 - Paused project: restore from the Supabase dashboard. Keep-alive is manual for now.

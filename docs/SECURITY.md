@@ -5,10 +5,10 @@ Secure by design. Details of mechanisms live in ARCHITECTURE.md; this file maps 
 ## Threat model (STRIDE, per component)
 | Component | Threat | Mitigation | M |
 |---|---|---|---|
-| Ingest API | Spoofing agent | hashed per-agent tokens, revocation | M2 |
-| Ingest API | Replay / duplicates | timestamp window + unique `event_id` | M2 |
-| Ingest API | Tampering/injection, oversized payloads | Zod strict, size limits, parameterized queries | M2 |
-| Ingest API | DoS | Postgres rate limit, body cap, Vercel Firewall | M2/M6 |
+| Ingest API | Spoofing agent | hashed per-agent tokens, revocation | M2 ✔ |
+| Ingest API | Replay / duplicates | timestamp window + unique `event_id` | M2 ✔ |
+| Ingest API | Tampering/injection, oversized payloads | Zod strict, size limits, parameterized queries | M2 ✔ |
+| Ingest API | DoS | Postgres rate limit per agent, body cap (M2 ✔); Vercel Firewall (M6) | M2/M6 |
 | Dashboard | XSS via attacker-controlled log data | React escaping, no raw HTML, CSP, truncation | M1 |
 | Dashboard | Cross-user data leak | RLS + isolation tests | M1 |
 | Realtime/WS | Unauthorized subscription, CSWSH | JWT auth (no cookies), RLS-filtered changes, one channel/page | M1 |
@@ -16,7 +16,7 @@ Secure by design. Details of mechanisms live in ARCHITECTURE.md; this file maps 
 | Demo | Abuse (storage/cost), anon sign-in spam | quotas, TTL, rate limit, CAPTCHA if needed | M6 |
 | Demo | Access to private data/agents | RLS + no agents in demo mode | M1/M6 |
 | Secrets | Service-role key leak | server-only env, `.env*` ignored + denied in Claude settings | all |
-| Audit | Repudiation | append-only `audit_log` | M2 |
+| Audit | Repudiation | append-only `audit_log` (agent create/revoke) | M2 ✔ |
 
 ## OWASP coverage
 Top 10 and WebSocket Security Cheat Sheet are walked through in M6 `/security-review`; this table is updated with results.
@@ -28,4 +28,7 @@ Only against our own, authorized environments (local or own Vercel/Supabase proj
 No secrets in diff · RLS on new tables + test · Zod on new inputs · no raw HTML from data · no new dependency without justification.
 
 ## Known limitations
+- Ingest does one indexed DB lookup per request before any rate limit applies, so a flood of requests with random (well-formed) tokens costs one query each. Per-IP/edge limiting is left to the Vercel Firewall (M6).
+- Replay protection is the ±5 min `X-MiniSOC-Timestamp` window plus `event_id` idempotency; the header is not signed, so a captured request can be replayed inside the window (it only re-sends events that deduplicate). Per-request HMAC is optional later.
+- Ingested rows have no retention policy yet (decide against the 500 MB cap before real use).
 - CSP allows `'unsafe-inline'` scripts (Next.js inline bootstrap). A nonce policy would make every page dynamic; revisit in M6. Primary XSS defense remains React escaping (covered by a test).

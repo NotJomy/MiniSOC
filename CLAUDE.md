@@ -33,7 +33,7 @@ Other docs (read on demand): docs/ARCHITECTURE, PROTOCOL, DATABASE, SECURITY, DE
 - Update docs/PROGRESS.md at the end of each milestone. Keep docs concise; each fact lives in one doc.
 
 ## Frontend style
-- No rounded boxes: square corners everywhere (shadcn `--radius: 0`; no `rounded-*` classes except where a circle is functionally needed, e.g. status dots).
+- Square corners by default (shadcn `--radius: 0`) to avoid a generic component look. Rounded corners are allowed on a few deliberate components (e.g. status dots, an occasional badge/avatar), but not everywhere. Keep the current look.
 
 ## Language
 - Code, comments, commits, and docs in English. Explanations and concept teaching to me in Spanish.

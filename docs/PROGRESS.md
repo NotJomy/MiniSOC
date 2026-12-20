@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M1 — complete (public demo: https://minisoc.vercel.app)
+## Current: M2 — implemented locally, not yet deployed (M1 public demo: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -15,6 +15,13 @@ M1.4 done: `POST /api/demo/simulate` (3 scenarios), Simulate buttons, security h
 M1.5 done: deployed to Vercel; headers and abuse cases verified on the public URL. Code/security review findings fixed (migration `20261219000000_demo_limits`, applied via SQL Editor); 34/34 tests pass.
 Deferred to M6: CAPTCHA on anonymous sign-in, separate Supabase project for integration tests.
 
+M2 (authenticated ingestion), done locally; 108/108 tests pass against Supabase:
+- M2.1 migrations `20261220000000_ingest` + `20261220000001_ingest_review_fixes` (applied via SQL Editor): `agents` (hashed tokens), `rate_limits`, append-only `audit_log`, `ingest_events`.
+- M2.2 Zod strict schemas and token utilities (`src/lib`). M2.3 `POST /api/ingest` (token → ±5 min timestamp → 60 req/min per agent → validation → idempotent insert). M2.4 `npm run agent-token` CLI (create/revoke/list).
+- `/security-review`: no findings. `/code-review` fixed: per-owner unique key shadowing events across agents, demo cap deleting real events, out-of-range timestamps reported as duplicates, CLI token loss on audit failure.
+- Not done yet: deploy to Vercel (needs `SUPABASE_SERVICE_ROLE_KEY` there) and manual `curl` checks on the public URL.
+- Known limits (docs/SECURITY.md): token lookup precedes rate limiting; body is read before auth when `Content-Length` is absent; no retention for ingested rows.
+
 ## Decisions
 - Monolithic Next.js at repo root (no `client/`/`server/`).
 - Demo isolation via Supabase anonymous sessions + RLS.
@@ -22,10 +29,10 @@ Deferred to M6: CAPTCHA on anonymous sign-in, separate Supabase project for inte
 - Skills: none now; `supabase-rls` at M1, `websocket-lab` with labs. Subagents: none until M6.
 - Realtime via `postgres_changes` (RLS-aware).
 - Git: small single-feature commits/pushes. Branch renamed `master` → `main`.
-- UI: square corners only (no rounded boxes).
+- UI: square corners by default; rounded allowed on a few deliberate components (goal: avoid a generic look).
 
 ## Pending / open
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M2 — authenticated ingestion (needs owner approval to start).
+Finish M2: deploy + verify on the public URL, then M3 — detection engine + alerts (needs owner approval to start).
