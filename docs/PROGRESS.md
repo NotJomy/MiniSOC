@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M2 — implemented locally, not yet deployed (M1 public demo: https://minisoc.vercel.app)
+## Current: M2 — complete (public demo: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -15,11 +15,11 @@ M1.4 done: `POST /api/demo/simulate` (3 scenarios), Simulate buttons, security h
 M1.5 done: deployed to Vercel; headers and abuse cases verified on the public URL. Code/security review findings fixed (migration `20261219000000_demo_limits`, applied via SQL Editor); 34/34 tests pass.
 Deferred to M6: CAPTCHA on anonymous sign-in, separate Supabase project for integration tests.
 
-M2 (authenticated ingestion), done locally; 108/108 tests pass against Supabase:
+M2 (authenticated ingestion): 108/108 tests pass against Supabase; deployed to Vercel.
 - M2.1 migrations `20261220000000_ingest` + `20261220000001_ingest_review_fixes` (applied via SQL Editor): `agents` (hashed tokens), `rate_limits`, append-only `audit_log`, `ingest_events`.
 - M2.2 Zod strict schemas and token utilities (`src/lib`). M2.3 `POST /api/ingest` (token → ±5 min timestamp → 60 req/min per agent → validation → idempotent insert). M2.4 `npm run agent-token` CLI (create/revoke/list).
 - `/security-review`: no findings. `/code-review` fixed: per-owner unique key shadowing events across agents, demo cap deleting real events, out-of-range timestamps reported as duplicates, CLI token loss on audit failure.
-- Not done yet: deploy to Vercel (needs `SUPABASE_SERVICE_ROLE_KEY` there) and manual `curl` checks on the public URL.
+- Verified on the public URL (2026-12-20, throwaway user and agent, deleted afterwards): valid event 200; same event again `duplicates:1`; batch 200; no/fake token 401; stale timestamp 401; unknown field and bad JSON 400; 300 KB body 413; revoked token 401; exactly 3 rows stored; `Cache-Control: no-store`. The 429 path is covered by integration tests only.
 - Known limits (docs/SECURITY.md): token lookup precedes rate limiting; body is read before auth when `Content-Length` is absent; no retention for ingested rows.
 
 ## Decisions
@@ -35,4 +35,4 @@ M2 (authenticated ingestion), done locally; 108/108 tests pass against Supabase:
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-Finish M2: deploy + verify on the public URL, then M3 — detection engine + alerts (needs owner approval to start).
+M3 — detection engine + alerts (needs owner approval to start).
