@@ -19,7 +19,7 @@
 `agent_id` is derived from the token, never trusted from the body.
 
 ## Ingest
-`POST /api/ingest` — `Authorization: Bearer <agent token>`, `X-MiniSOC-Timestamp: <unix seconds>`, `Content-Type: application/json`. Body: one event or `{ "events": [1..100] }`, ≤256 KB (bytes). Unknown fields anywhere ⇒ 400; one invalid event rejects the whole batch (the agent retries it all; idempotency makes that safe).
+`POST /api/ingest` — `Authorization: Bearer <agent token>`, `X-MiniSOC-Timestamp: <unix seconds>`, `Content-Type: application/json`. Body: one event or `{ "events": [1..100] }`, ≤256 KB (bytes). Unknown fields anywhere ⇒ 400; NUL (`\u0000`) or unpaired surrogates in any text ⇒ 400 (Postgres cannot store them, so agents must strip them); one invalid event rejects the whole batch (the agent retries it all; idempotency makes that safe).
 
 Token: `msoc_` + 43 base64url chars, created with `npm run agent-token` (shown once; only its SHA-256 is stored). Check order: size → token → timestamp → rate limit (60 requests/min per agent) → body validation → insert.
 

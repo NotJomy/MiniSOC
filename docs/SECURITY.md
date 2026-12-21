@@ -31,6 +31,9 @@ No secrets in diff · RLS on new tables + test · Zod on new inputs · no raw HT
 - Ingest does one indexed DB lookup per request before any rate limit applies, so a flood of requests with random (well-formed) tokens costs one query each. Per-IP/edge limiting is left to the Vercel Firewall (M6).
 - Replay protection is the ±5 min `X-MiniSOC-Timestamp` window plus `event_id` idempotency; the header is not signed, so a captured request can be replayed inside the window (it only re-sends events that deduplicate). Per-request HMAC is optional later.
 - Detection groups by source IP: distributed attacks (many IPs) and attacks slower than the thresholds are not detected; events without `src_ip` are ignored.
+- An account behind an already alerted IP that logs in without previous failures (password guessed at the first try) gets no alert of its own.
+- Events re-sent under a new agent token count twice in detection (idempotency is per agent); to be solved with token rotation in M4.
+- The Alerts page shows the 50 newest alerts, so a flood of low-value alerts can push a critical one off the page (filters and pagination in M5).
 - Many anonymous sessions together can still evict other visitors' demo alerts through the global cap (CAPTCHA in M6). Real alerts are never evicted.
 - Ingested rows have no retention policy yet (decide against the 500 MB cap before real use).
 - CSP allows `'unsafe-inline'` scripts (Next.js inline bootstrap). A nonce policy would make every page dynamic; revisit in M6. Primary XSS defense remains React escaping (covered by a test).

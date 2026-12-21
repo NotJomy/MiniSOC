@@ -30,7 +30,7 @@ Since `20261219000000_demo_limits`: demo messages ≤256 chars, metadata ≤512 
 | `audit_log` | append-only (`agent.create`, `agent.revoke`) | clients `SELECT` own; `service_role` `SELECT`/`INSERT` only (no UPDATE/DELETE for anyone) |
 | `ingest_events(agent_id, jsonb)` | idempotent insert (`ON CONFLICT (agent_id, event_id) DO NOTHING`), `owner_id` from the agent row, rejects revoked agents, batch ≤100, error 22023 if any `ts` is outside [-7 d, +5 min], updates `last_seen_at` | `service_role` only |
 
-## Implemented (M3, migrations `20261221000000_detection` + `20261221000001_detection_sliding_window` + `20261221000002_detection_clusters`)
+## Implemented (M3, migrations `20261221000000_detection` + `20261221000001_detection_sliding_window` + `20261221000002_detection_clusters` + `20261221000003_detection_linear`)
 | Object | Purpose | Access |
 |---|---|---|
 | `alerts` | immutable detections; `event_count` is the count when the alert was raised | `SELECT` own rows; `service_role` `SELECT`; no client writes; published to Realtime |
@@ -42,7 +42,7 @@ Since `20261219000000_demo_limits`: demo messages ≤256 chars, metadata ≤512 
 | `login_after_brute_force` | `login` success with ≥5 failures in the previous 5 min | critical |
 | `port_scan` | ≥8 distinct `metadata.dst_port` in `network` denies within 1 min | medium |
 
-After an alert, its rule stays silent for that source for one window around `last_seen` (`login_after_brute_force`: per source and user); an attack that continues raises another one. Demo alerts: 24 h TTL, 20 per user, 5,000 in total. The `detection_counters` table of the first migration was dropped by the second.
+After an alert, its rule stays silent for that source for one window around `last_seen` (`login_after_brute_force`: one per account that itself had failures from that IP in the window; other accounts behind the IP share one); an attack that continues raises another one. Demo alerts: 24 h TTL, 20 per user, 5,000 in total. The `detection_counters` table of the first migration was dropped by the second.
 
 ## Indexes
 `events(owner_id, ts desc)`, partial `events(created_at) where is_demo`, partial `events(owner_id, src_ip, ts)` (detection). Review with `EXPLAIN` in M5.
