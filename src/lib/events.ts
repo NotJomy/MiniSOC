@@ -18,15 +18,26 @@ export const eventRowSchema = z.object({
 export type EventRow = z.infer<typeof eventRowSchema>;
 export type Severity = EventRow["severity"];
 
-/** Merges incoming rows (deduplicated by id), newest first, capped to `limit`. */
+/** Merges incoming rows (deduplicated by id), newest first by `time`, capped to `limit`. */
+export function mergeRows<T extends { id: string }>(
+  current: readonly T[],
+  incoming: readonly T[],
+  time: (row: T) => string,
+  limit: number,
+): T[] {
+  const byId = new Map(current.map((row) => [row.id, row]));
+  for (const row of incoming) byId.set(row.id, row);
+  return [...byId.values()]
+    .sort((a, b) => Date.parse(time(b)) - Date.parse(time(a)))
+    .slice(0, limit);
+}
+
 export function mergeEvents(
   current: readonly EventRow[],
   incoming: readonly EventRow[],
   limit = MAX_LIVE_EVENTS,
 ): EventRow[] {
-  const byId = new Map(current.map((e) => [e.id, e]));
-  for (const e of incoming) byId.set(e.id, e);
-  return [...byId.values()].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)).slice(0, limit);
+  return mergeRows(current, incoming, (e) => e.ts, limit);
 }
 
 /** Shape accepted by the `insert_demo_events` database function. */

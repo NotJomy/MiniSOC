@@ -1,13 +1,5 @@
-import type { EventRow, Severity } from "@/lib/events";
-import { cn } from "@/lib/utils";
-
-const severityColor: Record<Severity, string> = {
-  info: "bg-slate-400",
-  low: "bg-sky-500",
-  medium: "bg-amber-500",
-  high: "bg-orange-600",
-  critical: "bg-red-600",
-};
+import { SeverityBadge } from "@/components/severity-badge";
+import type { EventRow } from "@/lib/events";
 
 export function EventsTable({ events }: { events: EventRow[] }) {
   return (
@@ -38,8 +30,7 @@ export function EventsTable({ events }: { events: EventRow[] }) {
                   {new Date(e.ts).toLocaleTimeString()}
                 </td>
                 <td className="px-3 py-2 whitespace-nowrap">
-                  <span className={cn("mr-2 inline-block size-2", severityColor[e.severity])} />
-                  {e.severity}
+                  <SeverityBadge severity={e.severity} />
                 </td>
                 <td className="px-3 py-2">{e.source}</td>
                 <td className="px-3 py-2">{e.action}</td>
