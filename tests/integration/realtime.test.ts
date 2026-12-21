@@ -1,7 +1,9 @@
 // Realtime delivery and isolation over the real WebSocket (public URL + anon key only).
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
+import { subscribeToAlerts } from "@/data/alerts";
 import { subscribeToEvents } from "@/data/events";
+import type { AlertRow } from "@/lib/alerts";
 import type { EventRow } from "@/lib/events";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -45,6 +47,42 @@ describe.skipIf(!url || !key)("events over Realtime (real Supabase)", () => {
     expect(error).toBeNull();
 
     await expect.poll(() => own.received.length, { timeout: 10_000 }).toBe(1);
+    await new Promise((r) => setTimeout(r, 2_000));
+    expect(spy.received).toHaveLength(0);
+
+    own.stop();
+    spy.stop();
+  }, 40_000);
+});
+
+describe.skipIf(!url || !key)("alerts over Realtime (real Supabase)", () => {
+  it("delivers a new alert to its owner only", async () => {
+    const a = await anonymousUser();
+    const b = await anonymousUser();
+    const listenAlerts = async (client: typeof a.client) => {
+      const received: AlertRow[] = [];
+      let ready!: () => void;
+      const isReady = new Promise<void>((resolve) => (ready = resolve));
+      const stop = await subscribeToAlerts(client, a.id, {
+        onInsert: (row) => received.push(row),
+        onReady: () => ready(),
+        onStatus: () => {},
+      });
+      await isReady;
+      return { received, stop };
+    };
+    const own = await listenAlerts(a.client);
+    const spy = await listenAlerts(b.client);
+
+    const { error } = await a.client.rpc("insert_demo_events", {
+      p_events: Array.from({ length: 12 }, () => ({
+        source: "auth", category: "login", severity: "low", action: "login_attempt",
+        outcome: "failure", src_ip: "203.0.113.7",
+      })),
+    });
+    expect(error).toBeNull();
+
+    await expect.poll(() => own.received.length, { timeout: 10_000 }).toBeGreaterThan(0);
     await new Promise((r) => setTimeout(r, 2_000));
     expect(spy.received).toHaveLength(0);
 

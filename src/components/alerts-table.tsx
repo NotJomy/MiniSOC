@@ -1,0 +1,50 @@
+import { SeverityBadge } from "@/components/severity-badge";
+import { ruleNames, type AlertRow } from "@/lib/alerts";
+
+const headings = ["Raised", "Severity", "Rule", "Source IP", "User", "Count at alert", "Activity"];
+
+const time = (iso: string) => new Date(iso).toLocaleTimeString();
+
+export function AlertsTable({ alerts }: { alerts: AlertRow[] }) {
+  return (
+    <div className="overflow-x-auto border">
+      <table className="w-full text-left text-sm">
+        <thead className="border-b bg-muted">
+          <tr>
+            {headings.map((heading) => (
+              <th key={heading} className="px-3 py-2 font-medium whitespace-nowrap">
+                {heading}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {alerts.length === 0 ? (
+            <tr>
+              <td colSpan={headings.length} className="px-3 py-6 text-center text-muted-foreground">
+                No alerts yet.
+              </td>
+            </tr>
+          ) : (
+            alerts.map((a) => (
+              <tr key={a.id} className="border-b last:border-0">
+                <td className="px-3 py-2 font-mono whitespace-nowrap">{time(a.created_at)}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <SeverityBadge severity={a.severity} />
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap">{ruleNames[a.rule_id]}</td>
+                <td className="px-3 py-2 font-mono">{a.subject}</td>
+                {/* Plain text only: the user name comes from attacker-controlled events. */}
+                <td className="max-w-xs truncate px-3 py-2">{a.user_name ?? "—"}</td>
+                <td className="px-3 py-2 font-mono">{a.event_count}</td>
+                <td className="px-3 py-2 font-mono whitespace-nowrap">
+                  {time(a.first_seen)} – {time(a.last_seen)}
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
