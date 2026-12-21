@@ -10,8 +10,13 @@ export const MAX_EVENT_AGE_S = 7 * 24 * 60 * 60;
 const MAX_METADATA_KEYS = 20;
 const MAX_METADATA_BYTES = 4096;
 
+// Postgres cannot store NUL or unpaired surrogates: reject them here (400) instead of failing
+// the whole insert (500).
+const text = (max: number) =>
+  z.string().max(max).refine((s) => !/[\0\p{Surrogate}]/u.test(s), "unsupported character");
+
 const metadataSchema = z
-  .record(z.string().min(1).max(64), z.union([z.string().max(256), z.number().finite(), z.boolean()]))
+  .record(text(64).min(1), z.union([text(256), z.number().finite(), z.boolean()]))
   .refine((m) => Object.keys(m).length <= MAX_METADATA_KEYS, "too many metadata keys")
   .refine((m) => JSON.stringify(m).length <= MAX_METADATA_BYTES, "metadata too large");
 
@@ -20,14 +25,14 @@ export const ingestEventSchema = z
     event_id: z.uuid(),
     ts: z.iso.datetime({ offset: true }),
     source: eventRowSchema.shape.source,
-    category: z.string().min(1).max(64),
+    category: text(64).min(1),
     severity: eventRowSchema.shape.severity,
-    action: z.string().min(1).max(64),
+    action: text(64).min(1),
     outcome: eventRowSchema.shape.outcome,
     src_ip: z.union([z.ipv4(), z.ipv6()]).optional(),
-    user: z.string().max(128).optional(),
-    host: z.string().max(255).optional(),
-    message: z.string().max(1024).optional(),
+    user: text(128).optional(),
+    host: text(255).optional(),
+    message: text(1024).optional(),
     metadata: metadataSchema.default({}),
   })
   .strict();

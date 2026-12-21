@@ -41,6 +41,10 @@ describe("parseIngestBody", () => {
     expect(out).toHaveLength(2);
   });
 
+  it("accepts emoji and a literal backslash-u0000", () => {
+    expect(parseIngestBody(ev({ message: "ok \u{1F600} \\u0000" }), NOW)).toHaveLength(1);
+  });
+
   it("maps user to user_name for the database", () => {
     const [e] = parseIngestBody(ev(), NOW)!;
     const db = toDbEvent(e);
@@ -57,6 +61,11 @@ describe("parseIngestBody", () => {
     ["empty batch", { events: [] }],
     ["too many events", { events: Array.from({ length: MAX_BATCH + 1 }, () => ev()) }],
     ["bad uuid", ev({ event_id: "nope" })],
+    ["NUL in message", ev({ message: "a\u0000b" })],
+    ["NUL in user", ev({ user: "\u0000" })],
+    ["NUL in metadata value", ev({ metadata: { k: "\u0000" } })],
+    ["NUL in metadata key", ev({ metadata: { "k\u0000": 1 } })],
+    ["unpaired surrogate", ev({ message: "\ud800" })],
     ["bad enum", ev({ severity: "urgent" })],
     ["bad ip", ev({ src_ip: "999.1.1.1" })],
     ["bad ts", ev({ ts: "yesterday" })],
