@@ -103,6 +103,11 @@ describe.skipIf(!enabled)("events RLS + insert_demo_events (real Supabase)", () 
   });
 
   it("rate limits (10 calls/min), caps rows at 200 and rolls over", async () => {
+    const msToNextMinute = () => 60_000 - (Date.now() % 60_000);
+    const nextWindow = () => new Promise((r) => setTimeout(r, msToNextMinute() + 2_000));
+    // The limit is a fixed one-minute window: do not let the calls straddle two of them.
+    if (msToNextMinute() < 20_000) await nextWindow();
+
     const c = await anonymousUser();
     const batch = Array.from({ length: 20 }, () => ev());
     for (let i = 0; i < 10; i++) {
@@ -115,7 +120,7 @@ describe.skipIf(!enabled)("events RLS + insert_demo_events (real Supabase)", () 
     const count = await c.c.from("events").select("id", { count: "exact", head: true });
     expect(count.count).toBe(200);
 
-    await new Promise((r) => setTimeout(r, 62_000)); // next rate-limit window
+    await nextWindow();
     const again = await c.c.rpc("insert_demo_events", { p_events: batch });
     expect(again.error).toBeNull();
     const after = await c.c.from("events").select("id", { count: "exact", head: true });

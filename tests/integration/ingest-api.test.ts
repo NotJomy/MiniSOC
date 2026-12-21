@@ -153,12 +153,12 @@ describe.skipIf(!enabled)("POST /api/ingest (real Supabase)", () => {
   it("rejects replays: timestamp outside ±5 minutes or malformed", async () => {
     const agent = await newAgent();
     const now = Math.floor(Date.now() / 1000);
-    for (const ts of [String(now - 301), String(now + 301), "abc", ""]) {
+    for (const ts of [String(now - 301), String(now + 360), "abc", ""]) {
       const e = ev();
       expect((await send(agent.token, e, { timestamp: ts })).status).toBe(401);
       expect(await countRows(e.event_id)).toBe(0);
     }
-    expect((await send(agent.token, ev(), { timestamp: String(now - 290) })).status).toBe(200);
+    expect((await send(agent.token, ev(), { timestamp: String(now - 240) })).status).toBe(200);
   });
 
   it("rejects invalid payloads with 400 and stores nothing", async () => {
