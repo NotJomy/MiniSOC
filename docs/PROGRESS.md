@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M2 — complete (public demo: https://minisoc.vercel.app)
+## Current: M3 — complete (public demo: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -22,6 +22,12 @@ M2 (authenticated ingestion): 108/108 tests pass against Supabase; deployed to V
 - Verified on the public URL (2026-12-20, throwaway user and agent, deleted afterwards): valid event 200; same event again `duplicates:1`; batch 200; no/fake token 401; stale timestamp 401; unknown field and bad JSON 400; 300 KB body 413; revoked token 401; exactly 3 rows stored; `Cache-Control: no-store`. The 429 path is covered by integration tests only.
 - Known limits (docs/SECURITY.md): token lookup precedes rate limiting; body is read before auth when `Content-Length` is absent; no retention for ingested rows.
 
+M3 (detection + alerts): 127/127 tests pass against Supabase (in several runs: Supabase limits anonymous sign-ins per hour). 3 rules, `alerts` table, live Alerts page.
+- Migrations `20261221000000_detection` + `20261221000001_detection_sliding_window` + `20261221000002_detection_clusters` (applied via SQL Editor). The first used fixed-window counters; `/code-review` found a false critical alert, missed attacks across windows and a possible cleanup deadlock, so the second counts events over a sliding window. The third fixes its review: bounded scans for batches mixing old and recent events, and one critical alert per compromised account.
+- 10 parallel requests ⇒ exactly 1 alert; retries, late events, window boundaries and cross-user isolation (SELECT and Realtime) are covered by integration tests. The cleanup deadlock fix has no test.
+- Checked in headless Chrome against the local production build: alerts appear live, 0 CSP issues.
+- Two older integration tests depended on the wall clock and were made deterministic.
+
 ## Decisions
 - Monolithic Next.js at repo root (no `client/`/`server/`).
 - Demo isolation via Supabase anonymous sessions + RLS.
@@ -35,4 +41,4 @@ M2 (authenticated ingestion): 108/108 tests pass against Supabase; deployed to V
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M3 — detection engine + alerts (needs owner approval to start).
+M4 — Python agent + Agents page (needs owner approval to start).

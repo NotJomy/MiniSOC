@@ -6,8 +6,8 @@ Modular monolith on Next.js (App Router), deployed to Vercel; Supabase as manage
 Python agent ──HTTPS POST (Bearer token + timestamp)──► /api/ingest (Vercel Function)
                                                           │ Zod → normalize → idempotent insert
                                                           ▼
-                                             Supabase Postgres (events, alerts, counters…)
-                                                          │ atomic SQL detection state
+                                             Supabase Postgres (events, alerts, agents…)
+                                                          │ detection in the same transaction
                                                           ▼
 Dashboard ◄──WSS Supabase Realtime (postgres_changes, RLS-filtered)──┘
 ```
@@ -18,8 +18,8 @@ Dashboard ◄──WSS Supabase Realtime (postgres_changes, RLS-filtered)──�
 ## Decisions
 1. **WebSocket only via Supabase Realtime.** Vercel Functions cannot hold persistent connections. *Rejected:* custom WS server (needs a separate host).
 2. **Realtime = `postgres_changes` on `events`/`alerts`.** Honors RLS automatically. Less scalable than Broadcast; fine for MVP. *Alternative:* private Broadcast channels (revisit if limits hit).
-3. **Stateless detection.** Runs inside the ingest request; window counters live in Postgres (`INSERT … ON CONFLICT DO UPDATE`, atomic). Rules are pure TS (unit-testable). No cron dependency (Vercel Hobby crons are limited).
-4. **Idempotency.** Agent-generated `event_id`; `UNIQUE(agent_id, event_id)`; retries are no-ops (HTTP 200). Alert dedup key `(rule_id, subject, window_start)`.
+3. **Detection in Postgres.** `detect_events` runs in the transaction that inserts the events, over the rows actually inserted: a failure rolls both back and a retry never counts twice. Rules count stored events over a sliding window; an advisory lock per owner + source IP serializes concurrent requests. *Rejected:* rules in TS (the demo path would need the service-role key, and a crash between insert and detection would lose alerts) and fixed-window counters (missed attacks across window boundaries). Trade-off: rules are covered by integration tests, not unit tests.
+4. **Idempotency.** Agent-generated `event_id`; `UNIQUE(agent_id, event_id)`; retries are no-ops (HTTP 200). Alert dedup: one per rule + source IP per window (see DATABASE.md).
 5. **Agent auth.** 256-bit random token; only SHA-256 hash stored; visible prefix; `revoked_at`, `last_seen_at`. Anti-replay: timestamp header within ±5 min + unique `event_id`. Per-request HMAC = optional later.
 6. **Keys.** Service-role key server-only (Vercel env, never `NEXT_PUBLIC_*`), used by ingest/admin paths. Browser uses anon key + user JWT ⇒ RLS.
 7. **Two modes.** Private: Supabase Auth magic link, rows owned via `owner_id`. Demo: `signInAnonymously()`, same tables, `is_demo` flag, RLS by `auth.uid()`, quotas + TTL cleanup. Demo cannot create/use agents.
