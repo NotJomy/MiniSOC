@@ -23,9 +23,10 @@ describe("buildScenario", () => {
     expect(events.every((e) => !e.src_ip || /^(198\.51\.100|203\.0\.113)\./.test(e.src_ip))).toBe(true);
   });
 
-  it("brute force is repeated failures from a single source", () => {
+  it("brute force is repeated failures from a single source, then a success", () => {
     const events = buildScenario("brute_force", 10);
     expect(new Set(events.map((e) => e.src_ip)).size).toBe(1);
-    expect(events.every((e) => e.outcome === "failure")).toBe(true);
+    expect(events.slice(0, -1).every((e) => e.outcome === "failure")).toBe(true);
+    expect(events.at(-1)?.outcome).toBe("success");
   });
 });
