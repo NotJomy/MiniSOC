@@ -196,10 +196,35 @@ describe.skipIf(!enabled)("detection engine (real Supabase)", () => {
     expect(await alertsFor(ip)).toHaveLength(2);
   });
 
+  it("accounts behind the same IP that were not attacked share one alert", async () => {
+    const ip = newIp();
+    const login = (name: string, seconds: number) =>
+      ev(ip, seconds, { outcome: "success", user_name: name });
+    // admin is attacked; alice and bob just log in from the same network.
+    await ingest([...failures(ip, 5), login("alice", 10), login("bob", 11)]);
+    await ingest([login("carol", 12), login("admin", 13), login("dave", 14)]);
+    const critical = (await alertsFor(ip)).filter((r) => r.rule_id === "login_after_brute_force");
+    expect(critical.map((r) => r.user_name).sort()).toEqual(["admin", "alice"]);
+  });
+
+  it("counts distinct ports over a sliding window, not over the whole batch", async () => {
+    const slow = newIp();
+    // 12 ports, one every 10 s: at most 7 within any minute.
+    await ingest(denied(slow, ports(12)).map((e, i) => ({ ...e, ts: at(i * 10) })));
+    expect(await alertsFor(slow)).toHaveLength(0);
+
+    const repeated = newIp();
+    // Port 1000 is seen again and again, so it must count once and must not expire early.
+    const sequence = [1000, 1001, 1000, 1002, 1003, 1000, 1004, 1005, 1006, 1007];
+    await ingest(denied(repeated, sequence).map((e, i) => ({ ...e, ts: at(i * 6) })));
+    expect(await alertsFor(repeated)).toMatchObject([{ rule_id: "port_scan", event_count: 8 }]);
+  });
+
   it("alerts for each account compromised from the same IP", async () => {
     const ip = newIp();
     await ingest([
       ...failures(ip, 5),
+      ...["alice", "bob", "carol"].map((user_name) => ev(ip, 5, { user_name })),
       ev(ip, 10, { outcome: "success", user_name: "alice" }),
       ev(ip, 10, { outcome: "success", user_name: "bob" }),
     ]);
