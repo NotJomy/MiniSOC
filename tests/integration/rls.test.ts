@@ -1,22 +1,14 @@
-// Integration tests against the real Supabase project (public URL + anon key only).
-// Skipped automatically when NEXT_PUBLIC_SUPABASE_* are not set.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { beforeAll, describe, expect, it } from "vitest";
-
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const enabled = Boolean(url && key);
-
-function client(): SupabaseClient {
-  return createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
-async function anonymousUser() {
-  const c = client();
-  const { data, error } = await c.auth.signInAnonymously();
-  if (error || !data.user) throw new Error(`anonymous sign-in failed: ${error?.message}`);
-  return { c, id: data.user.id };
-}
+// Integration tests against the real Supabase project (public key; service role only to manage users).
+// Skipped automatically when the Supabase variables are not set.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  anonymousUser,
+  deleteUsers,
+  enabled,
+  memberUser,
+  publicClient,
+  type TestUser,
+} from "./users";
 
 function ev(overrides: Record<string, unknown> = {}) {
   return {
@@ -34,16 +26,19 @@ function ev(overrides: Record<string, unknown> = {}) {
 }
 
 describe.skipIf(!enabled)("events RLS + insert_demo_events (real Supabase)", () => {
-  let a: Awaited<ReturnType<typeof anonymousUser>>;
-  let b: Awaited<ReturnType<typeof anonymousUser>>;
+  let a: TestUser;
+  let b: TestUser;
+  let c: TestUser | undefined;
 
   beforeAll(async () => {
     a = await anonymousUser();
-    b = await anonymousUser();
+    b = await memberUser();
   }, 30_000);
 
+  afterAll(() => deleteUsers(a?.id, b?.id, c?.id), 30_000);
+
   it("rejects the RPC without a session (anon key only)", async () => {
-    const { error } = await client().rpc("insert_demo_events", { p_events: [ev()] });
+    const { error } = await publicClient().rpc("insert_demo_events", { p_events: [ev()] });
     expect(error).not.toBeNull();
   });
 
@@ -108,7 +103,7 @@ describe.skipIf(!enabled)("events RLS + insert_demo_events (real Supabase)", () 
     // The limit is a fixed one-minute window: do not let the calls straddle two of them.
     if (msToNextMinute() < 20_000) await nextWindow();
 
-    const c = await anonymousUser();
+    c = await anonymousUser(); // needs an untouched quota
     const batch = Array.from({ length: 20 }, () => ev());
     for (let i = 0; i < 10; i++) {
       const r = await c.c.rpc("insert_demo_events", { p_events: batch });

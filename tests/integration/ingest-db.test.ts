@@ -1,23 +1,18 @@
 // Integration tests for the M2.1 schema against the real Supabase project.
 // Skipped unless NEXT_PUBLIC_SUPABASE_* and SUPABASE_SERVICE_ROLE_KEY are set.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fetchAgents } from "@/data/agents";
-
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const enabled = Boolean(url && anonKey && serviceKey);
-
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
-
-async function anonymousUser() {
-  const c = createClient(url!, anonKey!, opts);
-  const { data, error } = await c.auth.signInAnonymously();
-  if (error || !data.user) throw new Error(`anonymous sign-in failed: ${error?.message}`);
-  return { c, id: data.user.id };
-}
+import {
+  anonymousUser,
+  deleteUsers,
+  enabled,
+  memberUser,
+  publicClient,
+  serviceClient,
+  type TestUser,
+} from "./users";
 
 function ev(overrides: Record<string, unknown> = {}) {
   return {
@@ -39,8 +34,8 @@ function ev(overrides: Record<string, unknown> = {}) {
 
 describe.skipIf(!enabled)("ingestion schema (real Supabase)", () => {
   let service: SupabaseClient;
-  let a: Awaited<ReturnType<typeof anonymousUser>>;
-  let b: Awaited<ReturnType<typeof anonymousUser>>;
+  let a: TestUser;
+  let b: TestUser;
   let agentId: string;
 
   async function newAgent(ownerId: string): Promise<string> {
@@ -59,9 +54,9 @@ describe.skipIf(!enabled)("ingestion schema (real Supabase)", () => {
   }
 
   beforeAll(async () => {
-    service = createClient(url!, serviceKey!, opts);
-    a = await anonymousUser();
-    b = await anonymousUser();
+    service = serviceClient();
+    a = await memberUser();
+    b = await memberUser();
     agentId = await newAgent(a.id);
     const { error } = await service
       .from("audit_log")
@@ -71,8 +66,7 @@ describe.skipIf(!enabled)("ingestion schema (real Supabase)", () => {
 
   afterAll(async () => {
     // Deleting the users cascades to agents, events and audit_log.
-    await service.auth.admin.deleteUser(a.id);
-    await service.auth.admin.deleteUser(b.id);
+    await deleteUsers(a?.id, b?.id);
   }, 30_000);
 
   it("owner sees own agent, another user sees none", async () => {
@@ -126,7 +120,7 @@ describe.skipIf(!enabled)("ingestion schema (real Supabase)", () => {
   });
 
   it("ingest_events and consume_rate_limit are not callable by clients", async () => {
-    const anon = createClient(url!, anonKey!, opts);
+    const anon = publicClient();
     for (const c of [anon, a.c]) {
       const i = await c.rpc("ingest_events", { p_agent_id: agentId, p_events: [ev()] });
       expect(i.error).not.toBeNull();
@@ -197,7 +191,7 @@ describe.skipIf(!enabled)("ingestion schema (real Supabase)", () => {
       .eq("owner_id", owner.id)
       .eq("is_demo", false);
     expect(count).toBe(200);
-    await service.auth.admin.deleteUser(owner.id);
+    await deleteUsers(owner.id);
   }, 60_000);
 
   it("rejects a revoked agent", async () => {

@@ -1,17 +1,12 @@
 // Runs the real CLI (scripts/agent-token.mts) against Supabase, then uses the issued token
 // on the real ingest handler. Skipped unless the service-role key is available.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { POST } from "@/app/api/ingest/route";
 import { hashToken } from "@/lib/agent-token";
-
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const enabled = Boolean(url && anonKey && serviceKey);
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+import { deleteUsers, enabled, ownerId as newOwner, serviceClient } from "./users";
 
 const NODE_ARGS = [
   "--experimental-strip-types",
@@ -47,14 +42,12 @@ describe.skipIf(!enabled)("agent-token CLI (real Supabase)", () => {
   let ownerId: string;
 
   beforeAll(async () => {
-    service = createClient(url!, serviceKey!, opts);
-    const { data, error } = await createClient(url!, anonKey!, opts).auth.signInAnonymously();
-    if (error || !data.user) throw new Error("anonymous sign-in failed");
-    ownerId = data.user.id;
+    service = serviceClient();
+    ownerId = await newOwner();
   }, 30_000);
 
   afterAll(async () => {
-    await service.auth.admin.deleteUser(ownerId);
+    await deleteUsers(ownerId);
   }, 30_000);
 
   it("creates a usable token, stores only its hash, audits, lists and revokes", async () => {

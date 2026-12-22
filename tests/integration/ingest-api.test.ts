@@ -1,19 +1,14 @@
 // End-to-end tests of POST /api/ingest (real handler, real Supabase). No HTTP server needed:
 // the route handler is called with a standard Request.
 // Skipped unless NEXT_PUBLIC_SUPABASE_* and SUPABASE_SERVICE_ROLE_KEY are set.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { POST } from "@/app/api/ingest/route";
 import { generateToken, hashToken, tokenPrefix } from "@/lib/agent-token";
 import { MAX_BODY_BYTES } from "@/lib/ingest";
 import { handleIngest } from "@/server/ingest/ingest";
-
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const enabled = Boolean(url && anonKey && serviceKey);
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+import { deleteUsers, enabled, ownerId as newOwner, serviceClient } from "./users";
 
 function ev(overrides: Record<string, unknown> = {}) {
   return {
@@ -81,15 +76,12 @@ describe.skipIf(!enabled)("POST /api/ingest (real Supabase)", () => {
   }
 
   beforeAll(async () => {
-    service = createClient(url!, serviceKey!, opts);
-    const anon = createClient(url!, anonKey!, opts);
-    const { data, error } = await anon.auth.signInAnonymously();
-    if (error || !data.user) throw new Error("anonymous sign-in failed");
-    ownerId = data.user.id;
+    service = serviceClient();
+    ownerId = await newOwner();
   }, 30_000);
 
   afterAll(async () => {
-    await service.auth.admin.deleteUser(ownerId); // cascades to agents and events
+    await deleteUsers(ownerId);
   }, 30_000);
 
   it("stores an event and reports counts", async () => {

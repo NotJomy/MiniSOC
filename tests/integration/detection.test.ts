@@ -1,15 +1,16 @@
 // Integration tests for the M3 detection engine against the real Supabase project.
 // Skipped unless NEXT_PUBLIC_SUPABASE_* and SUPABASE_SERVICE_ROLE_KEY are set.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const enabled = Boolean(url && anonKey && serviceKey);
-
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+import {
+  anonymousUser,
+  deleteUsers,
+  enabled,
+  memberUser,
+  serviceClient,
+  type TestUser,
+} from "./users";
 
 // Aligned to 5 minutes and in the past, so tests can place events around clock boundaries.
 const BASE = (Math.floor(Date.now() / 300_000) - 3) * 300_000;
@@ -52,17 +53,10 @@ const denied = (ip: string, ports: number[]) =>
 
 const ports = (count: number) => Array.from({ length: count }, (_, i) => 1000 + i);
 
-async function anonymousUser() {
-  const c = createClient(url!, anonKey!, opts);
-  const { data, error } = await c.auth.signInAnonymously();
-  if (error || !data.user) throw new Error(`anonymous sign-in failed: ${error?.message}`);
-  return { c, id: data.user.id };
-}
-
 describe.skipIf(!enabled)("detection engine (real Supabase)", () => {
   let service: SupabaseClient;
-  let a: Awaited<ReturnType<typeof anonymousUser>>;
-  let b: Awaited<ReturnType<typeof anonymousUser>>;
+  let a: TestUser;
+  let b: TestUser;
   let agentId: string;
 
   async function ingest(events: object[]) {
@@ -85,9 +79,9 @@ describe.skipIf(!enabled)("detection engine (real Supabase)", () => {
   }
 
   beforeAll(async () => {
-    service = createClient(url!, serviceKey!, opts);
-    a = await anonymousUser();
-    b = await anonymousUser();
+    service = serviceClient();
+    a = await anonymousUser(); // also raises demo alerts
+    b = await memberUser();
     const { data, error } = await service
       .from("agents")
       .insert({
@@ -104,8 +98,7 @@ describe.skipIf(!enabled)("detection engine (real Supabase)", () => {
 
   afterAll(async () => {
     // Deleting the users cascades to agents, events, counters and alerts.
-    await service.auth.admin.deleteUser(a.id);
-    await service.auth.admin.deleteUser(b.id);
+    await deleteUsers(a?.id, b?.id);
   }, 30_000);
 
   it("brute force: 4 failures do not alert, the 5th does", async () => {
@@ -296,12 +289,12 @@ describe.skipIf(!enabled)("detection engine (real Supabase)", () => {
       event_id: undefined,
       ts: new Date(now - (12 - i) * 1000).toISOString(),
     }));
-    const { error } = await b.c.rpc("insert_demo_events", { p_events: events });
+    const { error } = await a.c.rpc("insert_demo_events", { p_events: events });
     expect(error).toBeNull();
-    expect(await alertsFor(ip, b.c)).toMatchObject([
+    expect(await alertsFor(ip)).toMatchObject([
       { rule_id: "brute_force", event_count: 12, is_demo: true },
     ]);
-    expect(await alertsFor(ip)).toHaveLength(0);
+    expect(await alertsFor(ip, b.c)).toHaveLength(0);
   });
 
   it("the demo alert cap keeps 20 per user and never deletes real alerts", async () => {

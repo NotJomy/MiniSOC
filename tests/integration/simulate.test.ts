@@ -1,7 +1,8 @@
 // Route handler → server → real Supabase, with an in-memory cookie jar.
 import { createServerClient } from "@supabase/ssr";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/demo/simulate/route";
+import { deleteUsers, enabled } from "./users";
 
 const jar = new Map<string, string>();
 const store = {
@@ -22,14 +23,18 @@ const call = () =>
     }),
   );
 
-describe.skipIf(!url || !key)("simulate endpoint (real Supabase)", () => {
+describe.skipIf(!enabled)("simulate endpoint (real Supabase)", () => {
+  let userId: string | undefined;
+  afterAll(() => deleteUsers(userId), 30_000);
+
   it("requires a session, then stores events for that user", async () => {
     expect((await call()).status).toBe(401);
 
     const client = createServerClient(url!, key!, {
       cookies: { getAll: store.getAll, setAll: (all) => all.forEach((c) => store.set(c.name, c.value)) },
     });
-    const { error } = await client.auth.signInAnonymously();
+    const { data, error } = await client.auth.signInAnonymously();
+    userId = data.user?.id;
     expect(error).toBeNull();
 
     expect((await call()).status).toBe(200);

@@ -1,18 +1,14 @@
 // POST /api/agents/heartbeat (real handler, real Supabase).
 // Skipped unless NEXT_PUBLIC_SUPABASE_* and SUPABASE_SERVICE_ROLE_KEY are set.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { POST } from "@/app/api/agents/heartbeat/route";
 import { touchAgent } from "@/data/agents";
 import { generateToken, hashToken, tokenPrefix } from "@/lib/agent-token";
 import { handleHeartbeat } from "@/server/agents/heartbeat";
 import { handleIngest } from "@/server/ingest/ingest";
+import { deleteUsers, enabled, ownerId as newOwner, serviceClient } from "./users";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const enabled = Boolean(url && anonKey && serviceKey);
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const now = () => Math.floor(Date.now() / 1000);
 
 function beat(token: string | null, timestamp = String(now())) {
@@ -48,14 +44,12 @@ describe.skipIf(!enabled)("POST /api/agents/heartbeat (real Supabase)", () => {
   }
 
   beforeAll(async () => {
-    service = createClient(url!, serviceKey!, opts);
-    const { data, error } = await createClient(url!, anonKey!, opts).auth.signInAnonymously();
-    if (error || !data.user) throw new Error("anonymous sign-in failed");
-    ownerId = data.user.id;
+    service = serviceClient();
+    ownerId = await newOwner();
   }, 30_000);
 
   afterAll(async () => {
-    await service.auth.admin.deleteUser(ownerId); // cascades to agents
+    await deleteUsers(ownerId);
   }, 30_000);
 
   it("updates last_seen_at of the calling agent only", async () => {

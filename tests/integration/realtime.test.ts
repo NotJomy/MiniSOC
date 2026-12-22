@@ -1,24 +1,12 @@
-// Realtime delivery and isolation over the real WebSocket (public URL + anon key only).
-import { createClient } from "@supabase/supabase-js";
-import { describe, expect, it } from "vitest";
+// Realtime delivery and isolation over the real WebSocket (service role only to manage users).
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { subscribeToAlerts } from "@/data/alerts";
 import { subscribeToEvents } from "@/data/events";
 import type { AlertRow } from "@/lib/alerts";
 import type { EventRow } from "@/lib/events";
+import { anonymousUser, deleteUsers, enabled, memberUser, type TestUser } from "./users";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-async function anonymousUser() {
-  const client = createClient(url!, key!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await client.auth.signInAnonymously();
-  if (error || !data.user) throw new Error(`anonymous sign-in failed: ${error?.message}`);
-  return { client, id: data.user.id };
-}
-
-async function listen(client: Awaited<ReturnType<typeof anonymousUser>>["client"], ownerId: string) {
+async function listen(client: TestUser["c"], ownerId: string) {
   const received: EventRow[] = [];
   let ready!: () => void;
   const isReady = new Promise<void>((resolve) => (ready = resolve));
@@ -31,15 +19,23 @@ async function listen(client: Awaited<ReturnType<typeof anonymousUser>>["client"
   return { received, stop };
 }
 
-describe.skipIf(!url || !key)("events over Realtime (real Supabase)", () => {
-  it("delivers inserts to the owner only, even if another user asks for them", async () => {
-    const a = await anonymousUser();
-    const b = await anonymousUser();
-    const own = await listen(a.client, a.id);
-    // B deliberately filters on A's id: only RLS stands between B and A's rows.
-    const spy = await listen(b.client, a.id);
+describe.skipIf(!enabled)("Realtime (real Supabase)", () => {
+  let a: TestUser;
+  let b: TestUser;
 
-    const { error } = await a.client.rpc("insert_demo_events", {
+  beforeAll(async () => {
+    a = await anonymousUser();
+    b = await memberUser();
+  }, 30_000);
+
+  afterAll(() => deleteUsers(a?.id, b?.id), 30_000);
+
+  it("delivers inserts to the owner only, even if another user asks for them", async () => {
+    const own = await listen(a.c, a.id);
+    // B deliberately filters on A's id: only RLS stands between B and A's rows.
+    const spy = await listen(b.c, a.id);
+
+    const { error } = await a.c.rpc("insert_demo_events", {
       p_events: [
         { source: "auth", category: "login", severity: "low", action: "login_attempt", outcome: "failure" },
       ],
@@ -53,13 +49,9 @@ describe.skipIf(!url || !key)("events over Realtime (real Supabase)", () => {
     own.stop();
     spy.stop();
   }, 40_000);
-});
 
-describe.skipIf(!url || !key)("alerts over Realtime (real Supabase)", () => {
   it("delivers a new alert to its owner only", async () => {
-    const a = await anonymousUser();
-    const b = await anonymousUser();
-    const listenAlerts = async (client: typeof a.client) => {
+    const listenAlerts = async (client: typeof a.c) => {
       const received: AlertRow[] = [];
       let ready!: () => void;
       const isReady = new Promise<void>((resolve) => (ready = resolve));
@@ -71,10 +63,10 @@ describe.skipIf(!url || !key)("alerts over Realtime (real Supabase)", () => {
       await isReady;
       return { received, stop };
     };
-    const own = await listenAlerts(a.client);
-    const spy = await listenAlerts(b.client);
+    const own = await listenAlerts(a.c);
+    const spy = await listenAlerts(b.c);
 
-    const { error } = await a.client.rpc("insert_demo_events", {
+    const { error } = await a.c.rpc("insert_demo_events", {
       p_events: Array.from({ length: 12 }, () => ({
         source: "auth", category: "login", severity: "low", action: "login_attempt",
         outcome: "failure", src_ip: "203.0.113.7",
