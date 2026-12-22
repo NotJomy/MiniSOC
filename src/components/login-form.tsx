@@ -7,7 +7,7 @@ import { requestMagicLink, type MagicLinkResult } from "@/data/auth";
 import { emailSchema } from "@/lib/login";
 
 const messages: Record<MagicLinkResult, string> = {
-  sent: "If that address has access, a sign-in link is on its way. Open the latest email in this same browser.",
+  sent: "If that address has access, a sign-in link is on its way. Open the latest email in this same browser. If nothing arrives, wait a few minutes before asking again.",
   rate_limited: "Too many requests. Wait a few minutes and try again.",
   failed: "The link could not be sent. Try again later.",
 };

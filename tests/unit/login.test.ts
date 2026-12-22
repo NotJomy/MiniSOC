@@ -59,7 +59,8 @@ describe("requestMagicLink", () => {
 
   it.each([
     [{ code: "otp_disabled", status: 422 }, "sent"], // unknown account: not revealed
-    [{ code: "over_email_send_rate_limit", status: 429 }, "rate_limited"],
+    [{ code: "over_email_send_rate_limit", status: 429 }, "sent"], // only known accounts hit it
+    [{ code: "over_request_rate_limit", status: 429 }, "rate_limited"],
     [{ code: "unexpected_failure", status: 500 }, "failed"],
   ])("maps %j to %s", async (error, expected) => {
     signInWithOtp.mockResolvedValue({ error });

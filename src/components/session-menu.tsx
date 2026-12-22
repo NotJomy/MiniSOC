@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/data/auth";
 import { useSessionInfo } from "@/hooks/use-session-info";
 
 export function SessionMenu() {
   const session = useSessionInfo();
-  const [failed, setFailed] = useState(false);
   if (!session) return null;
 
   if (session.mode === "demo") {
@@ -23,8 +21,8 @@ export function SessionMenu() {
   }
 
   async function leave() {
+    await signOut();
     // Full page load: drops private rows still in memory. /events starts a new demo session.
-    if (!(await signOut().catch(() => false))) return setFailed(true);
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/events");
   }
@@ -37,11 +35,6 @@ export function SessionMenu() {
       <Button variant="outline" size="xs" onClick={leave}>
         Sign out
       </Button>
-      {failed ? (
-        <span role="alert" className="text-destructive">
-          Could not sign out.
-        </span>
-      ) : null}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/b
 import { mergeRows } from "@/lib/events";
 
 const FLUSH_MS = 250;
+const RETRY_MS = 30_000;
 
 export type LiveStatus = ConnectionStatus | "error";
 
@@ -27,7 +28,7 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
   const [rows, setRows] = useState<T[]>([]);
   const [status, setStatus] = useState<LiveStatus>("connecting");
 
-  // Bumped when the user changes, to resubscribe with the new owner id.
+  // Bumped to start again: the user changed or signed out, or the session could not be read.
   const [generation, setGeneration] = useState(0);
 
   useEffect(() => {
@@ -36,6 +37,7 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
     let unsubscribe: (() => void) | undefined;
     let buffer: T[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
 
     // Batch bursts into one render.
     const push = (incoming: T[]) => {
@@ -53,7 +55,10 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
       if (cancelled) return;
       const client = getBrowserClient();
       stopWatching = onUserChange((id) => {
-        if (id === userId) return;
+        if (id === userId || cancelled) return;
+        // Stop now, not in the cleanup: nothing of the previous user may be shown any more.
+        cancelled = true;
+        clearTimeout(timer);
         setRows([]);
         setStatus("connecting");
         setGeneration((n) => n + 1);
@@ -75,11 +80,16 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
       else unsubscribe = stop;
     }
 
-    start().catch(() => !cancelled && setStatus("error"));
+    start().catch(() => {
+      if (cancelled) return;
+      setStatus("error");
+      retry = setTimeout(() => setGeneration((n) => n + 1), RETRY_MS);
+    });
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      clearTimeout(retry);
       unsubscribe?.();
       stopWatching?.();
     };

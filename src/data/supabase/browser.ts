@@ -1,5 +1,9 @@
 import { createBrowserClient } from "@supabase/ssr";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  isAuthApiError,
+  isAuthSessionMissingError,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
 import { getPublicEnv } from "@/lib/env";
 
 let client: SupabaseClient | undefined;
@@ -15,6 +19,12 @@ async function getOrCreateUserId(): Promise<string> {
   const supabase = getBrowserClient();
   const existing = await supabase.auth.getSession();
   if (existing.data.session) return existing.data.session.user.id;
+  // A refresh that failed for lack of network keeps the real session in storage: signing in
+  // anonymously now would overwrite it. Only a rejected or missing session may be replaced.
+  const { error: failure } = existing;
+  if (failure && !isAuthApiError(failure) && !isAuthSessionMissingError(failure)) {
+    throw new Error("Could not read the session");
+  }
 
   const { data, error } = await supabase.auth.signInAnonymously();
   if (error || !data.user) throw new Error("Could not start a demo session");
@@ -36,10 +46,14 @@ export function ensureSession(): Promise<string> {
   return pendingSession;
 }
 
-/** Calls back with the user id whenever a session is established or replaced. */
-export function onUserChange(callback: (userId: string) => void): () => void {
-  const { data } = getBrowserClient().auth.onAuthStateChange((_event, session) => {
+/**
+ * Calls back with the user id whenever a session is established or replaced, and with null on
+ * sign-out, also from another tab. Other events without a session are transient failures.
+ */
+export function onUserChange(callback: (userId: string | null) => void): () => void {
+  const { data } = getBrowserClient().auth.onAuthStateChange((event, session) => {
     if (session) callback(session.user.id);
+    else if (event === "SIGNED_OUT") callback(null);
   });
   return () => data.subscription.unsubscribe();
 }

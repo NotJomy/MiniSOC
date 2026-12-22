@@ -15,7 +15,7 @@ Secure by design. Details of mechanisms live in ARCHITECTURE.md; this file maps 
 | Realtime/WS | Message flooding / backpressure | UI throttle + cap, server quotas | M3/M6 |
 | Demo | Abuse (storage/cost), anon sign-in spam | quotas, TTL, rate limit, CAPTCHA if needed | M6 |
 | Demo | Access to private data/agents | RLS + no agents in demo mode | M1/M6 |
-| Login | Login CSRF, open redirect, account enumeration | PKCE magic link (verifier in the requesting browser), fixed redirect targets, same answer for unknown emails in the form | M4 |
+| Login | Login CSRF, open redirect, account enumeration | PKCE magic link (verifier in the requesting browser), fixed redirect targets, same answer for unknown emails and for the email cooldown in the form | M4 |
 | Secrets | Service-role key leak | server-only env, `.env*` ignored + denied in Claude settings | all |
 | Audit | Repudiation | append-only `audit_log` (agent create/revoke) | M2 ✔ |
 
