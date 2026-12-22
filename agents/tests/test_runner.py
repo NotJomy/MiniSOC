@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import sqlite3
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -9,7 +10,7 @@ from unittest import mock
 from minisoc_agent import runner as runner_module
 from minisoc_agent.client import Reply
 from minisoc_agent.runner import Runner, Unauthorized, backoff
-from minisoc_agent.spool import Spool, SpoolBusy
+from minisoc_agent.spool import Spool, SpoolBusy, WrongDestination
 
 
 class FakeServer:
@@ -160,6 +161,51 @@ class RunnerTest(unittest.TestCase):
     def test_second_agent_on_the_same_spool_is_refused(self):
         with self.assertRaises(SpoolBusy):
             Spool(os.path.join(self.tmp.name, "spool.db"))
+
+    def test_server_rejecting_everything_does_not_drain_the_queue(self):
+        users = [f"u{i}" for i in range(50)]
+        self.server.poison = set(users)
+        self.attempts(*users)
+        self.run_for(1800)
+        self.assertLess(self.spool.rejected(), 15)
+        rejected = self.spool.rejected()
+        self.server.poison = set()
+        self.run_for(400)
+        self.assertEqual(len(self.server.stored), 50 - rejected)
+
+    def test_missing_log_warns_periodically_and_is_read_once_it_appears(self):
+        logging.disable(logging.NOTSET)
+        os.remove(self.log)
+        self.log = os.path.join(self.tmp.name, "later.log")
+        self.start()
+        with self.assertLogs("minisoc_agent", "WARNING") as caught:
+            self.run_for(120)
+        self.assertEqual(sum("does not exist" in line for line in caught.output), 2)
+        self.attempts("a")
+        self.run_for(5)
+        self.assertEqual(self.server.users(), ["a"])
+
+    def test_pending_events_never_go_to_another_server(self):
+        self.spool.bind("http://localhost:3000")
+        self.server.next = [Reply(0)]
+        self.attempts("a")
+        self.run_for(1)
+        with self.assertRaises(WrongDestination):
+            self.spool.bind("https://soc.test")
+        self.spool.bind("http://localhost:3000")
+        self.run_for(10)
+        self.spool.bind("https://soc.test")  # empty queue: free to change
+
+    def test_opens_a_spool_of_the_first_version(self):
+        path = os.path.join(self.tmp.name, "v1.db")
+        db = sqlite3.connect(path)
+        db.execute("create table position (path text primary key, file_id text not null, offset integer not null)")
+        db.execute("insert into position values ('l', '1:2', 3)")
+        db.commit()
+        db.close()
+        spool = Spool(path)
+        self.addCleanup(spool.close)
+        self.assertEqual(spool.position("l").offset, 3)
 
     def test_backoff_grows_and_is_capped(self):
         with mock.patch("random.uniform", lambda low, high: high):

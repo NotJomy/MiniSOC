@@ -16,7 +16,9 @@ _SCHEMA = """
 create table if not exists events (
   seq integer primary key autoincrement, ts text not null, body text not null);
 create table if not exists position (
-  path text primary key, file_id text not null, offset integer not null);
+  path text primary key, file_id text not null, offset integer not null,
+  tail text not null default '');
+create table if not exists meta (key text primary key, value text not null);
 create table if not exists rejected (
   seq integer primary key autoincrement, rejected_at real not null, body text not null);
 """
@@ -24,6 +26,10 @@ create table if not exists rejected (
 
 class SpoolBusy(Exception):
     """Another agent is using this spool."""
+
+
+class WrongDestination(Exception):
+    """The queue holds events meant for another server."""
 
 
 class Spool:
@@ -39,6 +45,9 @@ class Spool:
             self._db.execute("begin exclusive")
             self._db.commit()
             self._db.executescript(_SCHEMA)
+            columns = [row[1] for row in self._db.execute("pragma table_info(position)")]
+            if "tail" not in columns:  # spool created by the first version
+                self._db.execute("alter table position add column tail text not null default ''")
         except sqlite3.OperationalError as error:
             self._db.close()
             if "locked" in str(error):
@@ -48,9 +57,17 @@ class Spool:
     def close(self) -> None:
         self._db.close()
 
+    def bind(self, origin: str) -> None:
+        """Ties the queue to one server: events queued for a test must not reach production."""
+        row = self._db.execute("select value from meta where key = 'origin'").fetchone()
+        if row and row[0] != origin and (count := self.pending()):
+            raise WrongDestination(f"{count} queued events are for {row[0]}")
+        with self._db:
+            self._db.execute("insert or replace into meta values ('origin', ?)", (origin,))
+
     def position(self, log: str) -> Position | None:
         row = self._db.execute(
-            "select file_id, offset from position where path = ?", (log,)).fetchone()
+            "select file_id, offset, tail from position where path = ?", (log,)).fetchone()
         return Position(*row) if row else None
 
     def record(self, log: str, position: Position, events: list[dict]) -> None:
@@ -59,9 +76,8 @@ class Spool:
         with self._db:
             self._db.executemany("insert into events (ts, body) values (?, ?)", rows)
             self._db.execute(
-                "insert into position (path, file_id, offset) values (?, ?, ?) on conflict (path)"
-                " do update set file_id = excluded.file_id, offset = excluded.offset",
-                (log, position.file_id, position.offset))
+                "insert or replace into position (path, file_id, offset, tail) values (?, ?, ?, ?)",
+                (log, position.file_id, position.offset, position.tail))
 
     def pending(self) -> int:
         return self._db.execute("select count(*) from events").fetchone()[0]

@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 import unittest
 
@@ -18,11 +19,12 @@ class TailerTest(unittest.TestCase):
             f.write(text.encode())
 
     def drain(self):
-        lines = []
+        lines, self.gap = [], False
         while chunk := read_new(self.path, self.position):
             self.assertNotEqual(chunk.position, self.position, "no progress")
             self.position = chunk.position
             lines += chunk.lines
+            self.gap |= chunk.gap
         return lines
 
     def test_waits_for_complete_lines(self):
@@ -56,16 +58,38 @@ class TailerTest(unittest.TestCase):
         self.write("b\n")
         self.assertEqual(self.drain(), ["b"])
 
-    def test_old_file_gone(self):
+    def test_old_file_gone_is_reported(self):
         self.write("b\n")
         self.position = tailer.Position("0:0", 999)
         self.assertEqual(self.drain(), ["b"])
+        self.assertTrue(self.gap)
+
+    def test_rotation_with_a_date_suffix(self):
+        self.write("a\n")
+        self.position = end_of(self.path)
+        self.write("b\n")
+        os.replace(self.path, self.path + "-20261222")
+        self.write("c\n")
+        self.assertEqual(self.drain(), ["b", "c"])
+        self.assertFalse(self.gap)
+
+    def test_copytruncate_that_grew_past_the_old_offset(self):
+        self.write("a1\n")
+        self.position = end_of(self.path)
+        self.write("a2\n")
+        shutil.copy(self.path, self.path + ".1")
+        self.write("b1\nb2\nb3\nb4\n", "wb")
+        self.assertEqual(self.drain(), ["a2", "b1", "b2", "b3", "b4"])
+        self.assertFalse(self.gap)
+        self.write("b5\n")
+        self.assertEqual(self.drain(), ["b5"])
 
     def test_truncated_in_place(self):
         self.write("long line\n")
         self.position = end_of(self.path)
         self.write("x\n", "wb")
         self.assertEqual(self.drain(), ["x"])
+        self.assertTrue(self.gap)
 
     def test_endless_line_is_skipped(self):
         self.write("z" * (tailer.CHUNK_BYTES + 10) + "\nok\n")

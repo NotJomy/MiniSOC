@@ -6,7 +6,7 @@ import threading
 from .client import Client
 from .config import ConfigError, load
 from .runner import Runner, Unauthorized
-from .spool import Spool, SpoolBusy
+from .spool import Spool, SpoolBusy, WrongDestination
 
 EXIT_CONFIG = 2
 EXIT_UNAUTHORIZED = 3
@@ -21,6 +21,14 @@ def main() -> int:
     except (ConfigError, SpoolBusy) as error:
         prefix = "spool in use by another agent: " if isinstance(error, SpoolBusy) else ""
         print(f"error: {prefix}{error}", file=sys.stderr)
+        return EXIT_CONFIG
+
+    try:
+        spool.bind(config.url)
+    except WrongDestination as error:
+        spool.close()
+        print(f"error: {error}. Send them first, or choose another file with --spool",
+              file=sys.stderr)
         return EXIT_CONFIG
 
     stop = threading.Event()

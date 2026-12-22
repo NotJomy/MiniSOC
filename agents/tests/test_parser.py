@@ -35,6 +35,15 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(e["src_ip"], "203.0.113.9")
         self.assertEqual(e["user"], "x from 1.1.1.1 port 1 ssh2")
 
+    def test_successful_login_of_an_account_with_spaces(self):
+        e = one(PRE + r"Accepted password for CORP\john smith from 203.0.113.9 port 2 ssh2")
+        self.assertEqual((e["user"], e["outcome"]), (r"CORP\john smith", "success"))
+
+    def test_certificate_id_cannot_forge_the_source_ip(self):
+        e = one(PRE + "Accepted publickey for deploy from 203.0.113.9 port 2 ssh2: RSA-CERT SHA256:x"
+                " ID a from 1.1.1.1 port 1 ssh2: b (serial 0)")
+        self.assertEqual((e["user"], e["src_ip"]), ("deploy", "203.0.113.9"))
+
     def test_repeated_lines_count_as_attempts(self):
         inner = "Failed password for root from 203.0.113.7 port 1 ssh2"
         self.assertEqual(len(parse_line(PRE + f"message repeated 5 times: [ {inner}]", NOW)), 5)

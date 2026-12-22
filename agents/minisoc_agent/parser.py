@@ -20,8 +20,10 @@ _REPEATED = re.compile(r"message repeated (\d{1,6}) times: \[ (.*)\]", re.ASCII)
 _FAILED = re.compile(
     r"Failed (?P<method>password|keyboard-interactive/pam) for (?P<invalid>invalid user )?"
     r"(?P<user>.*) from (?P<ip>\S+) port (?P<port>\d{1,5})(?: ssh2)?", re.ASCII)
+# A real account, maybe with spaces (DOMAIN\\john smith). The first "from" counts here: what
+# follows "ssh2:" can be a certificate id with free text.
 _ACCEPTED = re.compile(
-    r"Accepted (?P<method>\S{1,64}) for (?P<user>\S+) from (?P<ip>\S+) port (?P<port>\d{1,5})"
+    r"Accepted (?P<method>\S{1,64}) for (?P<user>.+?) from (?P<ip>\S+) port (?P<port>\d{1,5})"
     r"(?: ssh2(?:: .*)?)?", re.ASCII)
 
 
