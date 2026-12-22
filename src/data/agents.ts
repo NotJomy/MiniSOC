@@ -13,3 +13,16 @@ export async function findActiveAgentByTokenHash(hash: string): Promise<AgentIde
   if (error) throw new Error("Could not look up agent");
   return data;
 }
+
+/** Records that an active agent is alive. False if it does not exist or is revoked. */
+export async function touchAgent(id: string): Promise<boolean> {
+  const { data, error } = await getAdminClient()
+    .from("agents")
+    .update({ last_seen_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("revoked_at", null)
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error("Could not record heartbeat");
+  return data !== null;
+}

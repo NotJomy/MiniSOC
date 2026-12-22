@@ -32,8 +32,8 @@ Token: `msoc_` + 43 base64url chars, created with `npm run agent-token` (shown o
 | 429 | rate limited (`Retry-After: 60`) |
 | 500 | server error (generic) |
 
-## Heartbeat (M4)
-`POST /api/agents/heartbeat` (same auth) updates `last_seen_at`. Agent is *online* if seen < 2 min ago (tunable), else *stale*.
+## Heartbeat
+`POST /api/agents/heartbeat` (same auth headers as ingest, no body) updates `last_seen_at` and returns `{ "ok": true }`. Send one every 30 s; limit 10/min per agent, separate from the ingest quota. Errors: 401, 429, 500 as in ingest. Agent is *online* if seen < 2 min ago (tunable), else *stale*.
 
 ## Realtime
 - Dashboard subscribes with the user's JWT to `postgres_changes` INSERT on `events` and `alerts`; RLS filters per user.

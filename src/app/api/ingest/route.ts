@@ -1,22 +1,15 @@
+import { reply, replyError } from "@/app/api/agent-reply";
 import { MAX_BODY_BYTES } from "@/lib/ingest";
 import { handleIngest, type IngestOutcome } from "@/server/ingest/ingest";
-
-function reply(status: number, body: object, extra: Record<string, string> = {}) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...extra } });
-}
 
 function respond(outcome: IngestOutcome) {
   switch (outcome.kind) {
     case "ok":
       return reply(200, { accepted: outcome.accepted, duplicates: outcome.duplicates });
-    case "unauthorized":
-      return reply(401, { error: "unauthorized" });
-    case "rate_limited":
-      return reply(429, { error: "rate_limited" }, { "Retry-After": "60" });
     case "invalid":
       return reply(400, { error: "invalid_request" });
-    case "failed":
-      return reply(500, { error: "server_error" });
+    default:
+      return replyError(outcome.kind);
   }
 }
 
