@@ -1,0 +1,44 @@
+[
+  {
+    "event_id": "6f1f6b1e-3f0b-4c57-9b83-5a6f3b0c0001",
+    "ts": "2026-12-22T08:00:00.123Z",
+    "source": "auth",
+    "category": "login",
+    "severity": "low",
+    "action": "login_attempt",
+    "outcome": "failure",
+    "src_ip": "203.0.113.7",
+    "user": "admin",
+    "host": "web-01",
+    "message": "Failed password for invalid user admin from 203.0.113.7 port 50000 ssh2",
+    "metadata": { "method": "password", "src_port": 50000, "invalid_user": true }
+  },
+  {
+    "event_id": "6f1f6b1e-3f0b-4c57-9b83-5a6f3b0c0002",
+    "ts": "2026-12-22T08:00:00.123Z",
+    "source": "auth",
+    "category": "login",
+    "severity": "info",
+    "action": "login_attempt",
+    "outcome": "success",
+    "src_ip": "2001:db8::1",
+    "user": "deploy",
+    "host": "web-01",
+    "message": "Accepted publickey for deploy from 2001:db8::1 port 22 ssh2: RSA SHA256:abc",
+    "metadata": { "method": "publickey", "src_port": 22 }
+  },
+  {
+    "event_id": "6f1f6b1e-3f0b-4c57-9b83-5a6f3b0c0003",
+    "ts": "2026-12-22T08:00:00.123Z",
+    "source": "auth",
+    "category": "login",
+    "severity": "low",
+    "action": "login_attempt",
+    "outcome": "failure",
+    "src_ip": "203.0.113.8",
+    "user": "root",
+    "host": "web-01",
+    "message": "Failed keyboard-interactive/pam for root from ::ffff:203.0.113.8 port 1 ssh2",
+    "metadata": { "method": "keyboard-interactive/pam", "src_port": 1, "invalid_user": false }
+  }
+]
