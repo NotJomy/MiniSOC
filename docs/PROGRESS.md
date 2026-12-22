@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M4 — complete locally, not deployed yet (public demo, still M3: https://minisoc.vercel.app)
+## Current: M4 — complete (public demo: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -35,7 +35,8 @@ M4 (Python agent + Agents page): 114 unit + 58 integration tests pass against Su
 - M4.2 private sign-in with magic link (PKCE); checked by hand with a real email. M4.3 Agents page (online/stale/never seen/revoked, server clock, polled every 15 s); online → stale checked by hand.
 - M4.4 `agents/`: sshd log → SQLite queue → HTTPS, standard library only (behavior and limits in agents/README.md).
 - End-to-end run against the local production build and Supabase (temporary user, deleted afterwards): outage, kill and log rotation while stopped ⇒ exactly 36 of 36 events, one alert per rule; revoked agent stops with exit code 3 and keeps its queue.
-- `/security-review`: no findings. `/code-review`: 10 findings fixed, among them private rows left on screen after sign-out, a network failure replacing the private session with a demo one, lines lost with `dateext`/`copytruncate` rotation, and queued test events reaching another server. The fixes have not had a `/code-review` of their own; sign-out with several tabs or offline is covered by unit tests of the session layer only.
+- `/security-review`: no findings. `/code-review`: 10 findings fixed, among them private rows left on screen after sign-out, a network failure replacing the private session with a demo one, lines lost with `dateext`/`copytruncate` rotation, and queued test events reaching another server. The fixes have not had a `/code-review` of their own; offline sign-out is covered by unit tests of the session layer only.
+- Deployed and verified on the public URL (2026-12-22): pages 200; missing/fake tokens 401; `/api/agents` without session 401 and `no-store`; forged login callback returns to `/login`; cross-origin simulate 403; security headers present. Checked by hand by the owner: magic-link sign-in, agent sending to production, sign-out clearing the other tab.
 - Integration tests use 6 anonymous sign-ins per run instead of 16 (Supabase allows 30 per hour).
 
 ## Decisions
@@ -51,4 +52,4 @@ M4 (Python agent + Agents page): 114 unit + 58 integration tests pass against Su
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-Deploy M4 and verify it on the public URL. Then M5 — Overview + history (needs owner approval to start).
+M5 — Overview + history (needs owner approval to start).
