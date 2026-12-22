@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M3 — complete (public demo: https://minisoc.vercel.app)
+## Current: M4 — complete locally, not deployed yet (public demo, still M3: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -30,6 +30,14 @@ M3 (detection + alerts): 135/135 tests pass against Supabase (repeated full runs
 - Checked in headless Chrome against the local production build: alerts appear live, 0 CSP issues.
 - Two older integration tests depended on the wall clock and were made deterministic.
 
+M4 (Python agent + Agents page): 114 unit + 58 integration tests pass against Supabase, plus 38 agent tests (`npm run test:agent`). No new migrations or npm packages.
+- M4.1 `POST /api/agents/heartbeat`, authentication shared with ingest, `agent-token rotate` (same agent id, so re-sent events still deduplicate).
+- M4.2 private sign-in with magic link (PKCE); checked by hand with a real email. M4.3 Agents page (online/stale/never seen/revoked, server clock, polled every 15 s); online → stale checked by hand.
+- M4.4 `agents/`: sshd log → SQLite queue → HTTPS, standard library only (behavior and limits in agents/README.md).
+- End-to-end run against the local production build and Supabase (temporary user, deleted afterwards): outage, kill and log rotation while stopped ⇒ exactly 36 of 36 events, one alert per rule; revoked agent stops with exit code 3 and keeps its queue.
+- `/security-review`: no findings. `/code-review`: 10 findings fixed, among them private rows left on screen after sign-out, a network failure replacing the private session with a demo one, lines lost with `dateext`/`copytruncate` rotation, and queued test events reaching another server. The fixes have not had a `/code-review` of their own; sign-out with several tabs or offline is covered by unit tests of the session layer only.
+- Integration tests use 6 anonymous sign-ins per run instead of 16 (Supabase allows 30 per hour).
+
 ## Decisions
 - Monolithic Next.js at repo root (no `client/`/`server/`).
 - Demo isolation via Supabase anonymous sessions + RLS.
@@ -43,4 +51,4 @@ M3 (detection + alerts): 135/135 tests pass against Supabase (repeated full runs
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M4 — Python agent + Agents page (needs owner approval to start).
+Deploy M4 and verify it on the public URL. Then M5 — Overview + history (needs owner approval to start).
