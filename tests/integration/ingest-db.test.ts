@@ -3,6 +3,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fetchAgents } from "@/data/agents";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -82,6 +83,13 @@ describe.skipIf(!enabled)("ingestion schema (real Supabase)", () => {
     const theirs = await b.c.from("agents").select(cols);
     expect(theirs.error).toBeNull();
     expect(theirs.data).toHaveLength(0);
+  });
+
+  it("the Agents page query returns only the caller's agents, without the hash", async () => {
+    const mine = await fetchAgents(a.c);
+    expect(mine.map((agent) => agent.id)).toEqual([agentId]);
+    expect(mine[0]).not.toHaveProperty("token_hash");
+    expect(await fetchAgents(b.c)).toEqual([]);
   });
 
   it("never exposes token_hash to clients", async () => {

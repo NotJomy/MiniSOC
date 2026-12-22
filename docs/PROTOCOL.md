@@ -35,6 +35,9 @@ Token: `msoc_` + 43 base64url chars, created with `npm run agent-token` (shown o
 ## Heartbeat
 `POST /api/agents/heartbeat` (same auth headers as ingest, no body) updates `last_seen_at` and returns `{ "ok": true }`. Send one every 30 s; limit 10/min per agent, separate from the ingest quota. Errors: 401, 429, 500 as in ingest. Agent is *online* if seen < 2 min ago (tunable), else *stale*.
 
+## Agent status
+`GET /api/agents` — cookie session; returns `{ "agents": [...] }` for the caller (RLS), at most 100, each with `status` (`online`, `stale`, `never_seen`, `revoked`) and `seen_seconds_ago`, both computed with the server clock. 401 without a session. The Agents page polls it every 15 s: becoming stale is the passage of time, not a database change that Realtime could announce.
+
 ## Realtime
 - Dashboard subscribes with the user's JWT to `postgres_changes` INSERT on `events` and `alerts`; RLS filters per user.
 - One channel per page; UI throttles rendering and caps the in-memory list.

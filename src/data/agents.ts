@@ -1,4 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminClient } from "@/data/supabase/admin";
+import { agentRowSchema, MAX_AGENTS, type AgentRow } from "@/lib/agents";
 
 export type AgentIdentity = { id: string; owner_id: string };
 
@@ -25,4 +27,15 @@ export async function touchAgent(id: string): Promise<boolean> {
     .maybeSingle();
   if (error) throw new Error("Could not record heartbeat");
   return data !== null;
+}
+
+/** Agents the given user may see: RLS filters by owner, and `token_hash` is not readable. */
+export async function fetchAgents(client: SupabaseClient): Promise<AgentRow[]> {
+  const { data, error } = await client
+    .from("agents")
+    .select("id, name, token_prefix, created_at, last_seen_at, revoked_at")
+    .order("created_at", { ascending: false })
+    .limit(MAX_AGENTS);
+  if (error) throw new Error("Could not load agents");
+  return agentRowSchema.array().parse(data);
 }
