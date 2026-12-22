@@ -27,7 +27,7 @@ Real values go in `.env.local` (git-ignored) and Vercel project settings.
 | Supabase Auth | anonymous sign-ins limited to 30/hour per IP (configurable) | supabase.com/docs/guides/auth/auth-anonymous |
 
 ## Agent tokens
-Created locally, never over HTTP: `npm run agent-token -- create --owner <user-uuid> --name <name>` (loads `.env.local`; the token is printed once). `revoke <agent-id>` takes effect on the next request. The CLI needs the same service-role key and is not deployed.
+Created locally, never over HTTP: `npm run agent-token -- create --owner <user-uuid> --name <name>` (loads `.env.local`; the token is printed once). `rotate <agent-id>` issues a new token for the same agent and invalidates the old one at once. `revoke <agent-id>` takes effect on the next request. The CLI needs the same service-role key and is not deployed.
 
 ## Operations
 - Paused project: restore from the Supabase dashboard. Keep-alive is manual for now.

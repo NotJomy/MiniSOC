@@ -21,7 +21,7 @@ const NODE_ARGS = [
 ];
 const cli = (...args: string[]) => execFileSync("node", [...NODE_ARGS, ...args], { encoding: "utf8" });
 
-function ingest(token: string) {
+function ingest(token: string, eventId: string = randomUUID()) {
   return POST(
     new Request("https://soc.test/api/ingest", {
       method: "POST",
@@ -30,7 +30,7 @@ function ingest(token: string) {
         "x-minisoc-timestamp": String(Math.floor(Date.now() / 1000)),
       },
       body: JSON.stringify({
-        event_id: randomUUID(),
+        event_id: eventId,
         ts: new Date().toISOString(),
         source: "system",
         category: "cli",
@@ -83,11 +83,39 @@ describe.skipIf(!enabled)("agent-token CLI (real Supabase)", () => {
     expect(JSON.stringify(detail.data)).not.toContain(token!);
   }, 60_000);
 
+  it("rotates: old token rejected, same agent id, re-sent events still deduplicate", async () => {
+    const tokenOf = (out: string) => /Token \(shown ONCE[^)]*\): (msoc_\S+)/.exec(out)![1];
+    const created = cli("create", "--owner", ownerId, "--name", "cli-rotate");
+    const id = /Agent created: ([0-9a-f-]{36})/.exec(created)![1];
+    const oldToken = tokenOf(created);
+    const eventId = randomUUID();
+    expect(await (await ingest(oldToken, eventId)).json()).toEqual({ accepted: 1, duplicates: 0 });
+
+    const newToken = tokenOf(cli("rotate", id));
+    expect(newToken).not.toBe(oldToken);
+    expect((await ingest(oldToken)).status).toBe(401);
+    expect(await (await ingest(newToken, eventId)).json()).toEqual({ accepted: 0, duplicates: 1 });
+
+    const row = await service.from("agents").select("token_hash, token_prefix").eq("id", id).single();
+    expect(row.data!.token_hash).toBe(hashToken(newToken));
+    expect(newToken.startsWith(row.data!.token_prefix)).toBe(true);
+    const log = await service.from("audit_log").select("action, detail").eq("agent_id", id).order("id");
+    expect(log.data!.map((r) => r.action)).toEqual(["agent.create", "agent.rotate"]);
+    expect(JSON.stringify(log.data)).not.toContain(newToken);
+
+    // Rotation must not reactivate a revoked agent.
+    cli("revoke", id);
+    expect(spawnSync("node", [...NODE_ARGS, "rotate", id], { encoding: "utf8" }).status).toBe(1);
+    expect((await ingest(newToken)).status).toBe(401);
+  }, 60_000);
+
   it("fails cleanly on bad input and on a second revoke", () => {
     const run = (...args: string[]) => spawnSync("node", [...NODE_ARGS, ...args], { encoding: "utf8" });
     expect(run("create", "--owner", "nope", "--name", "x").status).toBe(1);
     expect(run("create", "--owner", randomUUID(), "--name", "x").status).toBe(1); // unknown user
     expect(run("revoke", randomUUID()).status).toBe(1); // unknown agent
+    expect(run("rotate", randomUUID()).status).toBe(1);
+    expect(run("rotate").status).toBe(1);
     expect(run("bogus").status).toBe(1);
     // A flag must not be swallowed as the value of the previous flag.
     expect(run("create", "--name", "--owner", randomUUID()).status).toBe(1);

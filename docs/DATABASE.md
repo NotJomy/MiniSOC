@@ -27,7 +27,7 @@ Since `20261219000000_demo_limits`: demo messages ≤256 chars, metadata ≤512 
 | `agents` | one row per agent: `token_hash` (SHA-256 hex, unique), `token_prefix`, `revoked_at`, `last_seen_at` | clients `SELECT` own rows via column grant (never `token_hash`); writes by `service_role` only |
 | `events.agent_id` | sender; unique `(agent_id, event_id)` where not null = idempotency key (per agent). Since `20261220000001_ingest_review_fixes` the M1 `unique(owner_id, event_id)` only applies to demo rows (`agent_id is null`) | as `events` |
 | `rate_limits` + `consume_rate_limit(key, limit, window_s)` | atomic fixed-window counter (one row per key) | `service_role` executes; table has no grants |
-| `audit_log` | append-only (`agent.create`, `agent.revoke`) | clients `SELECT` own; `service_role` `SELECT`/`INSERT` only (no UPDATE/DELETE for anyone) |
+| `audit_log` | append-only (`agent.create`, `agent.rotate`, `agent.revoke`) | clients `SELECT` own; `service_role` `SELECT`/`INSERT` only (no UPDATE/DELETE for anyone) |
 | `ingest_events(agent_id, jsonb)` | idempotent insert (`ON CONFLICT (agent_id, event_id) DO NOTHING`), `owner_id` from the agent row, rejects revoked agents, batch ≤100, error 22023 if any `ts` is outside [-7 d, +5 min], updates `last_seen_at` | `service_role` only |
 
 ## Implemented (M3, migrations `20261221000000_detection` + `20261221000001_detection_sliding_window` + `20261221000002_detection_clusters` + `20261221000003_detection_linear`)
