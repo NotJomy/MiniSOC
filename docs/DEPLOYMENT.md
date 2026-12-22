@@ -14,7 +14,7 @@ Real values go in `.env.local` (git-ignored) and Vercel project settings.
 1. Supabase: enable anonymous sign-ins; run `supabase/migrations/*.sql` (SQL Editor or CLI).
 2. Vercel: import the GitHub repo (framework Next.js, root `./`, production branch `main`).
 3. Set both `NEXT_PUBLIC_*` variables **before the first build**: they are inlined into the bundle and the CSP is derived from the URL at build time. Changing them requires a redeploy.
-4. Supabase → Authentication → URL Configuration: set Site URL to the Vercel domain.
+4. Supabase → Authentication → URL Configuration: set Site URL to the Vercel domain, and add `<domain>/auth/callback` and `http://localhost:3000/auth/callback` to Redirect URLs. Create the owner account under Authentication → Users (the login form never creates accounts).
 5. Verify: public URL in a private window, "Live" status and WSS in DevTools, two sessions isolated, security headers.
 
 ## Free-plan limits (checked 2026-12-19 against official pages)

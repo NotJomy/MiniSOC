@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ensureSession } from "@/data/supabase/browser";
+import { useSessionInfo } from "@/hooks/use-session-info";
 import type { ScenarioId, SimulateRequest } from "@/lib/simulate";
 
 const scenarios: { id: ScenarioId; label: string; count: number }[] = [
@@ -12,6 +13,7 @@ const scenarios: { id: ScenarioId; label: string; count: number }[] = [
 ];
 
 export function SimulateControls() {
+  const session = useSessionInfo();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -33,6 +35,9 @@ export function SimulateControls() {
       setPending(false);
     }
   }
+
+  // The database rejects demo writes from private accounts; do not offer them.
+  if (session?.mode === "private") return null;
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">

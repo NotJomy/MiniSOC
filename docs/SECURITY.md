@@ -15,6 +15,7 @@ Secure by design. Details of mechanisms live in ARCHITECTURE.md; this file maps 
 | Realtime/WS | Message flooding / backpressure | UI throttle + cap, server quotas | M3/M6 |
 | Demo | Abuse (storage/cost), anon sign-in spam | quotas, TTL, rate limit, CAPTCHA if needed | M6 |
 | Demo | Access to private data/agents | RLS + no agents in demo mode | M1/M6 |
+| Login | Login CSRF, open redirect, account enumeration | PKCE magic link (verifier in the requesting browser), fixed redirect targets, same answer for unknown emails in the form | M4 |
 | Secrets | Service-role key leak | server-only env, `.env*` ignored + denied in Claude settings | all |
 | Audit | Repudiation | append-only `audit_log` (agent create/revoke) | M2 ✔ |
 
@@ -28,6 +29,7 @@ Only against our own, authorized environments (local or own Vercel/Supabase proj
 No secrets in diff · RLS on new tables + test · Zod on new inputs · no raw HTML from data · no new dependency without justification.
 
 ## Known limitations
+- "No sign-up" is enforced by the login form (`shouldCreateUser: false`), not by Supabase: its public Auth API can still create accounts, and tells known from unknown emails. Such an account owns no agents and sees no data of others (RLS).
 - Ingest does one indexed DB lookup per request before any rate limit applies, so a flood of requests with random (well-formed) tokens costs one query each. Per-IP/edge limiting is left to the Vercel Firewall (M6).
 - Replay protection is the ±5 min `X-MiniSOC-Timestamp` window plus `event_id` idempotency; the header is not signed, so a captured request can be replayed inside the window (it only re-sends events that deduplicate). Per-request HMAC is optional later.
 - Detection groups by source IP: distributed attacks (many IPs) and attacks slower than the thresholds are not detected; events without `src_ip` are ignored.

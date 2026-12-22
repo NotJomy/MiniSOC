@@ -43,3 +43,10 @@ export async function createRequestClient() {
     },
   });
 }
+
+/** Trades a PKCE code for a session, using the verifier cookie of the browser that asked for it. */
+export async function exchangeLoginCode(code: string): Promise<boolean> {
+  const client = await createRequestClient();
+  const { error } = await client.auth.exchangeCodeForSession(code);
+  return !error;
+}
