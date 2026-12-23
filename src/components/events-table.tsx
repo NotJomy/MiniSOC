@@ -1,7 +1,14 @@
 import { SeverityBadge } from "@/components/severity-badge";
 import type { EventRow } from "@/lib/events";
 
-export function EventsTable({ events }: { events: EventRow[] }) {
+type EventsTableProps = {
+  events: EventRow[];
+  /** Shows the date too, for rows that may not be from today. */
+  withDate?: boolean;
+  empty?: string;
+};
+
+export function EventsTable({ events, withDate, empty = "No events yet." }: EventsTableProps) {
   return (
     <div className="overflow-x-auto border">
       <table className="w-full text-left text-sm">
@@ -20,14 +27,16 @@ export function EventsTable({ events }: { events: EventRow[] }) {
           {events.length === 0 ? (
             <tr>
               <td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">
-                No events yet.
+                {empty}
               </td>
             </tr>
           ) : (
             events.map((e) => (
               <tr key={e.id} className="border-b last:border-0">
                 <td className="px-3 py-2 font-mono whitespace-nowrap">
-                  {new Date(e.ts).toLocaleTimeString()}
+                  {withDate
+                    ? new Date(e.ts).toLocaleString()
+                    : new Date(e.ts).toLocaleTimeString()}
                 </td>
                 <td className="px-3 py-2 whitespace-nowrap">
                   <SeverityBadge severity={e.severity} />

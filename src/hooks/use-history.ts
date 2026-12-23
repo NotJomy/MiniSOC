@@ -1,0 +1,83 @@
+"use client";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/browser";
+import type { Cursor, Page } from "@/lib/history";
+
+/** `nowMs` is the moment the history was opened: the same for all its pages. */
+export type FetchPage<T> = (
+  client: SupabaseClient,
+  cursor: Cursor | null,
+  nowMs: number,
+) => Promise<Page<T>>;
+
+type HistoryState<T> = {
+  rows: T[];
+  status: "loading" | "ready" | "error";
+  hasMore: boolean;
+};
+
+const initial = { rows: [], status: "loading", hasMore: false } as const;
+
+/**
+ * Rows of the current user, one page at a time. `fetchPage` must be stable; to change the filters,
+ * mount the component again with another `key`.
+ */
+export function useHistory<T>(fetchPage: FetchPage<T>) {
+  const [state, setState] = useState<HistoryState<T>>({ ...initial, rows: [] });
+  // Bumped to start again when the user changes or signs out.
+  const [generation, setGeneration] = useState(0);
+  const loadRef = useRef<() => Promise<void>>(undefined);
+
+  useEffect(() => {
+    const nowMs = Date.now();
+    let cancelled = false;
+    let loading = false;
+    let cursor: Cursor | null = null;
+    let stopWatching: (() => void) | undefined;
+
+    // Loads the next page. After a failure the cursor has not moved, so calling again retries.
+    async function load() {
+      if (loading || cancelled) return;
+      loading = true;
+      try {
+        const userId = await ensureSession();
+        if (cancelled) return;
+        stopWatching ??= onUserChange((id) => {
+          if (id === userId || cancelled) return;
+          // Stop now, not in the cleanup: nothing of the previous user may be shown any more.
+          cancelled = true;
+          setState({ ...initial, rows: [] });
+          setGeneration((n) => n + 1);
+        });
+        const page = await fetchPage(getBrowserClient(), cursor, nowMs);
+        if (cancelled) return;
+        cursor = page.next;
+        setState((s) => ({
+          rows: [...s.rows, ...page.rows],
+          status: "ready",
+          hasMore: page.next !== null,
+        }));
+      } catch {
+        if (!cancelled) setState((s) => ({ ...s, status: "error" }));
+      } finally {
+        loading = false;
+      }
+    }
+
+    loadRef.current = load;
+    void load();
+    return () => {
+      cancelled = true;
+      stopWatching?.();
+    };
+  }, [generation, fetchPage]);
+
+  const loadMore = useCallback(() => {
+    setState((s) => ({ ...s, status: "loading" }));
+    void loadRef.current?.();
+  }, []);
+
+  return { ...state, loadMore };
+}
