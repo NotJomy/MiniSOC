@@ -12,7 +12,7 @@ const scenarios: { id: ScenarioId; label: string; count: number }[] = [
   { id: "port_scan", label: "Port scan", count: 15 },
 ];
 
-export function SimulateControls() {
+export function SimulateControls({ onSimulated }: { onSimulated?: () => void }) {
   const session = useSessionInfo();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -29,6 +29,7 @@ export function SimulateControls() {
       });
       if (response.status === 429) setError("Too many simulations. Wait a minute and try again.");
       else if (!response.ok) setError("The simulation could not be run.");
+      else onSimulated?.();
     } catch {
       setError("The simulation could not be run.");
     } finally {

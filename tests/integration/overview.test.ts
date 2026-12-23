@@ -2,6 +2,8 @@
 // Skipped unless NEXT_PUBLIC_SUPABASE_* and SUPABASE_SERVICE_ROLE_KEY are set.
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fetchOverview } from "@/data/overview";
+import type { Bucket, OverviewRange } from "@/lib/overview";
 import {
   deleteUsers,
   enabled,
@@ -15,16 +17,6 @@ const STEP = 6 * 3_600_000; // bucket of the 7d range
 const BUCKETS = 28;
 const LEVELS = ["info", "low", "medium", "high", "critical"] as const;
 
-type Bucket = { t: string } & Record<(typeof LEVELS)[number], number>;
-type Stats = {
-  from: string;
-  to: string;
-  totals: { events: number; failed: number; alerts: number; critical_alerts: number };
-  series: Bucket[];
-  alerts_by_rule: { rule_id: string; count: number }[];
-  top_ips: { ip: string; count: number }[];
-};
-
 const levels = (bucket: Bucket) => LEVELS.map((level) => bucket[level]);
 
 describe.skipIf(!enabled)("overview_stats (real Supabase)", () => {
@@ -32,11 +24,7 @@ describe.skipIf(!enabled)("overview_stats (real Supabase)", () => {
   let b: TestUser;
   let from: number;
 
-  async function stats(user: TestUser, range: string): Promise<Stats> {
-    const { data, error } = await user.c.rpc("overview_stats", { p_range: range });
-    if (error) throw new Error(error.message);
-    return data as Stats;
-  }
+  const stats = (user: TestUser, range: OverviewRange) => fetchOverview(user.c, range);
 
   beforeAll(async () => {
     // The window moves every 6 hours: do not start right before that.

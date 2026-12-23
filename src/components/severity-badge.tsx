@@ -1,13 +1,6 @@
 import type { Severity } from "@/lib/events";
+import { severityColor } from "@/lib/severity";
 import { cn } from "@/lib/utils";
-
-const severityColor: Record<Severity, string> = {
-  info: "bg-slate-400",
-  low: "bg-sky-500",
-  medium: "bg-amber-500",
-  high: "bg-orange-600",
-  critical: "bg-red-600",
-};
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
   return (
