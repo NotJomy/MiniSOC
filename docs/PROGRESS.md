@@ -43,8 +43,9 @@ M5 (Overview + history): 139 unit + 69 integration + 38 agent tests pass against
 - M5.1 migrations `20261223000000_overview` (`overview_stats`) + `20261223000001_events_severity_index` (applied via SQL Editor). Indexes decided with `EXPLAIN` on 100,000 events; measurements and rejected candidates in docs/DATABASE.md.
 - M5.2/M5.3 `Live | History` tabs on Events and Alerts: filters in the URL (strict Zod), keyset pagination on (time, id) with the microseconds kept. Integration tests walk all pages with tied timestamps and inserts in between.
 - M5.4 Overview: range, totals, events by severity, alerts by rule, top IPs; polled every 15 s. `critical` is now a darker red everywhere (it was hard to tell from `high`).
-- `/code-review` and `/security-review` found the same issue (medium): Next keeps left pages hidden with their state (`cacheComponents`), so after a sign-out in another tab the previous user's data could reappear. Reproduced in headless Chrome, fixed in all four data hooks (Live and Agents had it since M1/M4) and checked again, except on Agents (needs a private session). No automated test covers it (needs a browser: Playwright, M7). The fix has not had a `/code-review` of its own.
+- `/code-review` and `/security-review` found the same issue (medium): Next keeps left pages hidden with their state (`cacheComponents`), so after a sign-out in another tab the previous user's data could reappear. Reproduced in headless Chrome, fixed in all four data hooks (Live and Agents had it since M1/M4) and checked again. No automated test covers it (needs a browser: Playwright, M7). The fix has not had a `/code-review` of its own.
 - Checked in headless Chrome against the local production build: filters, back button, invalid links, network failure and recovery, sign-out from another tab; 0 CSP issues.
+- Deployed and verified on the public URL (2026-12-23): pages 200, `/api/agents` without session 401, simulation, alerts and history working, no data left after a sign-out in another tab. Checked by hand by the owner: the same on Agents with the private account.
 
 ## Decisions
 - Monolithic Next.js at repo root (no `client/`/`server/`).
