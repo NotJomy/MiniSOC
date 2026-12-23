@@ -44,8 +44,29 @@ Since `20261219000000_demo_limits`: demo messages ≤256 chars, metadata ≤512 
 
 After an alert, its rule stays silent for that source for one window around `last_seen` (`login_after_brute_force`: one per account that itself had failures from that IP in the window; other accounts behind the IP share one); an attack that continues raises another one. Demo alerts: 24 h TTL, 20 per user, 5,000 in total. The `detection_counters` table of the first migration was dropped by the second.
 
+## Implemented (M5.1, migration `20261223000000_overview`)
+| Object | Purpose | Access |
+|---|---|---|
+| `overview_stats(range)` | totals, time series, alerts per rule and top 5 source IPs for `1h`, `24h` or `7d` (anything else: error 22023) | `authenticated`; `SECURITY INVOKER`, so RLS filters the rows |
+
+The window is the current partial bucket plus the previous ones, aligned to UTC. Events count by `ts`, alerts by `created_at`.
+
 ## Indexes
-`events(owner_id, ts desc)`, partial `events(created_at) where is_demo`, partial `events(owner_id, src_ip, ts)` (detection). Review with `EXPLAIN` in M5.
+`events(owner_id, ts desc)`, partial `events(created_at) where is_demo`, partial `events(owner_id, src_ip, ts)` (detection, IP filter), `alerts(owner_id, created_at desc)`, and `events(owner_id, severity, ts desc, id desc)` (`20261223000001_events_severity_index`).
+
+Measured on 2026-12-23 in Supabase with `scripts/sql/explain-history.sql` (RLS active, warm cache, 100,000 events and 5,000 alerts of one user, nothing committed):
+
+| Query (51 rows) | Before | With candidate | Decision |
+|---|---|---|---|
+| events, first page | 0.8 ms, 10 buffers | 0.1 ms, 27 buffers (`id` tiebreak) | rejected: Postgres sorts ties itself |
+| events, page after 50,000 rows | 0.2 ms | 0.1 ms (`id` tiebreak) | rejected |
+| events, critical only | 12.9 ms, 38,948 rows discarded | 0.1 ms (severity) | added |
+| events, critical, no match | 37.2 ms, 100,000 rows discarded | 0.1 ms (severity) | added |
+| events, one IP | 0.1 ms | – | detection index is enough |
+| alerts, critical only | 1.1 ms | 0.05 ms (severity) | rejected: few alerts |
+| `overview_stats('7d')` | 94 ms | 163 ms (covering) | rejected: no gain |
+
+No history query used a Seq Scan. The severity index costs about 8 MB per 120,000 events and, in a local Postgres 17, about 17% more time per bulk insert. A partial index on high/critical (160 kB) was rejected: with query parameters, generic plans ignore it. Filters by source or outcome alone have no index: a rare value still reads every event in the range.
 
 ## Retention
 Demo rows: 24 h TTL + 200-row cap per user. Real alerts do not expire yet. Private retention: to be decided against the 500 MB free-tier cap.
