@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { alertRowSchema } from "@/lib/alerts";
 import { eventRowSchema } from "@/lib/events";
 
 export const PAGE_SIZE = 50;
@@ -26,6 +27,15 @@ export const eventFiltersSchema = z
   })
   .strict();
 export type EventFilters = z.infer<typeof eventFiltersSchema>;
+
+export const alertFiltersSchema = z
+  .object({
+    range: rangeSchema.default(DEFAULT_RANGE),
+    severity: alertRowSchema.shape.severity.optional(),
+    rule: alertRowSchema.shape.rule_id.optional(),
+  })
+  .strict();
+export type AlertFilters = z.infer<typeof alertFiltersSchema>;
 
 /**
  * Reads filters from a query string, which anybody can craft. All or nothing: returns null if any

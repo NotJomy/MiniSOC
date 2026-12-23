@@ -60,6 +60,14 @@ export function FilterInput({ name, label, value }: Omit<FilterSelectProps, "opt
   );
 }
 
+export function InvalidFilters() {
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      The filters in this link are not valid. Choose them again.
+    </p>
+  );
+}
+
 type HistoryStatusProps = {
   status: "loading" | "ready" | "error";
   count: number;

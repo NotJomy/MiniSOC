@@ -4,8 +4,17 @@ import { ruleNames, type AlertRow } from "@/lib/alerts";
 const headings = ["Raised", "Severity", "Rule", "Source IP", "User", "Count at alert", "Activity"];
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString();
+const dateTime = (iso: string) => new Date(iso).toLocaleString();
 
-export function AlertsTable({ alerts }: { alerts: AlertRow[] }) {
+type AlertsTableProps = {
+  alerts: AlertRow[];
+  /** Shows the date too, for rows that may not be from today. */
+  withDate?: boolean;
+  empty?: string;
+};
+
+export function AlertsTable({ alerts, withDate, empty = "No alerts yet." }: AlertsTableProps) {
+  const start = withDate ? dateTime : time;
   return (
     <div className="overflow-x-auto border">
       <table className="w-full text-left text-sm">
@@ -22,13 +31,13 @@ export function AlertsTable({ alerts }: { alerts: AlertRow[] }) {
           {alerts.length === 0 ? (
             <tr>
               <td colSpan={headings.length} className="px-3 py-6 text-center text-muted-foreground">
-                No alerts yet.
+                {empty}
               </td>
             </tr>
           ) : (
             alerts.map((a) => (
               <tr key={a.id} className="border-b last:border-0">
-                <td className="px-3 py-2 font-mono whitespace-nowrap">{time(a.created_at)}</td>
+                <td className="px-3 py-2 font-mono whitespace-nowrap">{start(a.created_at)}</td>
                 <td className="px-3 py-2 whitespace-nowrap">
                   <SeverityBadge severity={a.severity} />
                 </td>
@@ -38,7 +47,7 @@ export function AlertsTable({ alerts }: { alerts: AlertRow[] }) {
                 <td className="max-w-xs truncate px-3 py-2">{a.user_name ?? "—"}</td>
                 <td className="px-3 py-2 font-mono">{a.event_count}</td>
                 <td className="px-3 py-2 font-mono whitespace-nowrap">
-                  {time(a.first_seen)} – {time(a.last_seen)}
+                  {start(a.first_seen)} – {time(a.last_seen)}
                 </td>
               </tr>
             ))

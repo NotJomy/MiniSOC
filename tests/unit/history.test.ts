@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   afterCursor,
+  alertFiltersSchema,
   eventFiltersSchema,
   historyQuery,
   PAGE_SIZE,
@@ -38,6 +39,17 @@ describe("parseFilters", () => {
     `ip=${"1".repeat(5000)}`,
   ])("rejects %s", (query) => {
     expect(parse(query)).toBeNull();
+  });
+});
+
+describe("alert filters", () => {
+  const parseAlert = (query: string) => parseFilters(alertFiltersSchema, new URLSearchParams(query));
+
+  it("accepts known rules and severities only", () => {
+    const filters = { range: "all", severity: "critical", rule: "port_scan" };
+    expect(parseAlert(historyQuery(filters))).toEqual(filters);
+    expect(parseAlert("rule=port_scan,id.not.is.null")).toBeNull();
+    expect(parseAlert("rule=__proto__")).toBeNull();
   });
 });
 

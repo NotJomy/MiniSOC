@@ -2,9 +2,11 @@
 // Skipped unless NEXT_PUBLIC_SUPABASE_* and SUPABASE_SERVICE_ROLE_KEY are set.
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fetchAlertPage } from "@/data/alerts";
 import { fetchEventPage } from "@/data/events";
+import type { AlertRow } from "@/lib/alerts";
 import type { EventRow } from "@/lib/events";
-import { eventFiltersSchema, PAGE_SIZE, type Cursor } from "@/lib/history";
+import { alertFiltersSchema, eventFiltersSchema, PAGE_SIZE, type Cursor } from "@/lib/history";
 import { deleteUsers, enabled, memberUser, serviceClient, type TestUser } from "./users";
 
 const now = Date.now();
@@ -23,7 +25,7 @@ const ev = (ts: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-describe.skipIf(!enabled)("event history (real Supabase)", () => {
+describe.skipIf(!enabled)("event and alert history (real Supabase)", () => {
   let a: TestUser;
   let b: TestUser;
   let agentId: string;
@@ -107,5 +109,57 @@ describe.skipIf(!enabled)("event history (real Supabase)", () => {
     const { next } = await fetchEventPage(a.c, { range: "all" }, null, now);
     expect(next).not.toBeNull();
     expect((await fetchEventPage(b.c, { range: "all" }, next, now)).rows).toEqual([]);
+  });
+
+  describe("alerts", () => {
+    async function walkAlerts(user: TestUser, filters: object) {
+      const parsed = alertFiltersSchema.parse(filters);
+      const pages: AlertRow[][] = [];
+      let cursor: Cursor | null = null;
+      do {
+        const page = await fetchAlertPage(user.c, parsed, cursor, Date.now());
+        pages.push(page.rows);
+        cursor = page.next;
+      } while (cursor && pages.length < 20);
+      return pages;
+    }
+
+    beforeAll(async () => {
+      const login = (ip: string, i: number, outcome = "failure") =>
+        ev(new Date(now - 60_000 + i * 1000).toISOString(), { source: "auth", category: "login", outcome, src_ip: ip });
+      // The first alert is critical; then three batches of 20 alerts. Those of a batch share
+      // `created_at`, so the first page ends among equal timestamps.
+      await ingest([...[0, 1, 2, 3, 4].map((i) => login("192.0.2.1", i)), login("192.0.2.1", 5, "success")]);
+      for (const net of [1, 2, 3]) {
+        await ingest(
+          Array.from({ length: 100 }, (_, i) => login(`198.51.100.${net * 20 + (i % 20)}`, i % 5)),
+        );
+      }
+    }, 60_000);
+
+    it("returns every alert exactly once, in order", async () => {
+      const pages = await walkAlerts(a, { range: "1h" });
+      expect(pages.map((page) => page.length)).toEqual([PAGE_SIZE, 12]);
+      const rows = pages.flat();
+      expect(new Set(rows.map((row) => row.id)).size).toBe(62);
+      const keys = rows.map((row) => `${row.created_at} ${row.id}`);
+      expect(keys).toEqual([...keys].sort().reverse());
+    });
+
+    it("finds a critical alert buried under newer ones", async () => {
+      const [first] = await walkAlerts(a, { range: "1h" });
+      expect(first.some((row) => row.severity === "critical")).toBe(false);
+      const critical = (await walkAlerts(a, { severity: "critical" })).flat();
+      expect(critical).toMatchObject([{ rule_id: "login_after_brute_force", subject: "192.0.2.1" }]);
+      expect((await walkAlerts(a, { rule: "port_scan" })).flat()).toEqual([]);
+      expect((await walkAlerts(a, { rule: "brute_force" })).flat()).toHaveLength(61);
+    });
+
+    it("shows nothing of A to B, even with a cursor of A", async () => {
+      expect(await walkAlerts(b, { range: "all" })).toEqual([[]]);
+      const { next } = await fetchAlertPage(a.c, { range: "all" }, null, now);
+      expect(next).not.toBeNull();
+      expect((await fetchAlertPage(b.c, { range: "all" }, next, now)).rows).toEqual([]);
+    });
   });
 });
