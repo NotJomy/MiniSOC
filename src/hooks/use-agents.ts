@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { AGENTS_POLL_MS, agentsResponseSchema, type AgentView } from "@/lib/agents";
 
 export type AgentsState = {
@@ -19,6 +19,10 @@ async function load(signal: AbortSignal): Promise<AgentView[]> {
 /** Polls the agents of the signed-in user. Hidden tabs do not poll; they refresh when shown. */
 export function useAgents(): AgentsState {
   const [state, setState] = useState<AgentsState>({ agents: undefined, failed: false });
+
+  // Next keeps the pages you leave hidden with their state, but without effects: nobody would
+  // notice a sign-out. Drop the agents when hidden, so they cannot reappear for another user.
+  useLayoutEffect(() => () => setState({ agents: undefined, failed: false }), []);
 
   useEffect(() => {
     const controller = new AbortController();

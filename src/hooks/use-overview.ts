@@ -1,23 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fetchOverview } from "@/data/overview";
 import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/browser";
 import { OVERVIEW_POLL_MS, type Overview, type OverviewRange } from "@/lib/overview";
 
 type OverviewState = {
   /** Last good answer and its range, which may still be the previous one. */
-  data: { range: OverviewRange; stats: Overview } | undefined;
+  data: { userId: string; range: OverviewRange; stats: Overview } | undefined;
   /** The last request failed: `data` may be out of date. */
   failed: boolean;
 };
 
+const initial: OverviewState = { data: undefined, failed: false };
+
 /** Polls the aggregates of the current user. Hidden tabs do not poll; they refresh when shown. */
 export function useOverview(range: OverviewRange) {
-  const [state, setState] = useState<OverviewState>({ data: undefined, failed: false });
+  const [state, setState] = useState(initial);
   // Bumped to start again when the user changes or signs out.
   const [generation, setGeneration] = useState(0);
   const refreshRef = useRef<() => Promise<void>>(undefined);
+
+  // Next keeps the pages you leave hidden with their state, but without effects: nobody would
+  // notice a sign-out. Drop the numbers when hidden, so they cannot reappear for another user.
+  useLayoutEffect(() => () => setState(initial), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,11 +44,13 @@ export function useOverview(range: OverviewRange) {
       try {
         const userId = await ensureSession();
         if (cancelled) return;
+        // Another range keeps the previous numbers on screen, but only for the same user.
+        setState((s) => (s.data && s.data.userId !== userId ? initial : s));
         stopWatching ??= onUserChange((id) => {
           if (id === userId || cancelled) return;
           // Stop now, not in the cleanup: nothing of the previous user may be shown any more.
           cancelled = true;
-          setState({ data: undefined, failed: false });
+          setState(initial);
           setGeneration((n) => n + 1);
         });
         const stats = await fetchOverview(
@@ -50,7 +58,7 @@ export function useOverview(range: OverviewRange) {
           range,
           AbortSignal.timeout(OVERVIEW_POLL_MS),
         );
-        if (!cancelled) setState({ data: { range, stats }, failed: false });
+        if (!cancelled) setState({ data: { userId, range, stats }, failed: false });
       } catch {
         if (!cancelled) setState((s) => ({ ...s, failed: true }));
       }

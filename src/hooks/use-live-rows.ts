@@ -1,7 +1,7 @@
 "use client";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import type { ConnectionStatus, InsertHandlers } from "@/data/realtime";
 import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/browser";
 import { mergeRows } from "@/lib/events";
@@ -30,6 +30,10 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
 
   // Bumped to start again: the user changed or signed out, or the session could not be read.
   const [generation, setGeneration] = useState(0);
+
+  // Next keeps the pages you leave hidden with their state, but without effects: nobody would
+  // notice a sign-out. Drop the rows when hidden, so they cannot reappear for another user.
+  useLayoutEffect(() => () => setRows([]), []);
 
   useEffect(() => {
     let cancelled = false;

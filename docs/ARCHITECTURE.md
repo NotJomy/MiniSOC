@@ -26,7 +26,8 @@ Dashboard ◄──WSS Supabase Realtime (postgres_changes, RLS-filtered)──�
 8. **Rate limiting without Redis.** Fixed-window counters in Postgres via atomic SQL function (per agent for ingest; per anon user/IP for demo). MVP-grade; Vercel Firewall as extra layer.
 9. **Input limits.** Body cap (~16 KB/event, ≤100 events/batch), Zod `.strict()`, max string lengths, bounded `metadata`.
 10. **Web security.** Bearer ingest ⇒ no CSRF; cookie-based endpoints check `Origin`; CSP + security headers; WS auth by JWT (not cookies) mitigates CSWSH.
-11. **Audit.** Append-only `audit_log` (agent create/revoke, auth events); no UPDATE/DELETE for app roles.
+11. **Hidden pages hold no data.** With `cacheComponents`, Next hides the page being left (React `<Activity>`) and keeps its state, without effects. Every hook holding user data clears it in a `useLayoutEffect` cleanup, or a sign-out in another tab would go unnoticed.
+12. **Audit.** Append-only `audit_log` (agent create/revoke, auth events); no UPDATE/DELETE for app roles.
 
 ## Free-tier fit
 Limits must be verified against official docs at M1 and recorded with date in DEPLOYMENT.md. Known concerns: Supabase project pausing after inactivity, Realtime connection/message caps, anonymous users counted as MAU, Vercel Hobby non-commercial terms and function timeouts.

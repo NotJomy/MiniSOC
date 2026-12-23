@@ -1,7 +1,7 @@
 "use client";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/browser";
 import type { Cursor, Page } from "@/lib/history";
 
@@ -30,6 +30,10 @@ export function useHistory<T>(fetchPage: FetchPage<T>) {
   const [generation, setGeneration] = useState(0);
   const loadRef = useRef<() => Promise<void>>(undefined);
 
+  // Next keeps the pages you leave hidden with their state, but without effects: nobody would
+  // notice a sign-out. Drop the rows when hidden, so they cannot reappear for another user.
+  useLayoutEffect(() => () => setState({ ...initial, rows: [] }), []);
+
   useEffect(() => {
     const nowMs = Date.now();
     let cancelled = false;
@@ -53,9 +57,10 @@ export function useHistory<T>(fetchPage: FetchPage<T>) {
         });
         const page = await fetchPage(getBrowserClient(), cursor, nowMs);
         if (cancelled) return;
+        const first = cursor === null;
         cursor = page.next;
         setState((s) => ({
-          rows: [...s.rows, ...page.rows],
+          rows: first ? page.rows : [...s.rows, ...page.rows],
           status: "ready",
           hasMore: page.next !== null,
         }));
