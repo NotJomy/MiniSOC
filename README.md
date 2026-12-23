@@ -2,9 +2,9 @@
 
 A lightweight security event monitoring platform: agents send events over HTTPS, deterministic rules raise alerts, and a dashboard shows everything live over WebSocket (Supabase Realtime). Built as a learning and portfolio project.
 
-> Status: M1. Public demo: https://minisoc.vercel.app (simulated data only).
+> Status: M5. Public demo: https://minisoc.vercel.app (simulated data only).
 
-Working today: isolated anonymous demo session, event simulator and Live Events over Supabase Realtime. Ingestion, detection, alerts and agents are next (see [ROADMAP](docs/ROADMAP.md)).
+Working today: isolated anonymous demo with an event simulator, authenticated ingestion, three detection rules, live events and alerts with filterable history, an overview with charts, and a Python agent for sshd logs. Next: more demo scenarios and hardening (see [ROADMAP](docs/ROADMAP.md)).
 
 ## Modes
 - **Public Demo** — simulated data only, per-visitor isolated session.
@@ -14,7 +14,7 @@ Working today: isolated anonymous demo session, event simulator and Live Events 
 Next.js (App Router, TypeScript strict) · Tailwind · shadcn/ui · Recharts · Supabase (Postgres, Auth, Realtime, RLS) · Zod · Python agents · Vitest · Playwright · Vercel.
 
 ## Dashboard
-Overview · Live Events · Alerts · Agents.
+Overview · Events · Alerts · Agents.
 
 ## Repository layout
 ```

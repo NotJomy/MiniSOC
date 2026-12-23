@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M4 — complete (public demo: https://minisoc.vercel.app)
+## Current: M5 — complete (public demo: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -39,6 +39,13 @@ M4 (Python agent + Agents page): 114 unit + 58 integration tests pass against Su
 - Deployed and verified on the public URL (2026-12-22): pages 200; missing/fake tokens 401; `/api/agents` without session 401 and `no-store`; forged login callback returns to `/login`; cross-origin simulate 403; security headers present. Checked by hand by the owner: magic-link sign-in, agent sending to production, sign-out clearing the other tab.
 - Integration tests use 6 anonymous sign-ins per run instead of 16 (Supabase allows 30 per hour).
 
+M5 (Overview + history): 139 unit + 69 integration + 38 agent tests pass against Supabase. New dependency: `recharts` (loaded only by the Overview).
+- M5.1 migrations `20261223000000_overview` (`overview_stats`) + `20261223000001_events_severity_index` (applied via SQL Editor). Indexes decided with `EXPLAIN` on 100,000 events; measurements and rejected candidates in docs/DATABASE.md.
+- M5.2/M5.3 `Live | History` tabs on Events and Alerts: filters in the URL (strict Zod), keyset pagination on (time, id) with the microseconds kept. Integration tests walk all pages with tied timestamps and inserts in between.
+- M5.4 Overview: range, totals, events by severity, alerts by rule, top IPs; polled every 15 s. `critical` is now a darker red everywhere (it was hard to tell from `high`).
+- `/code-review` and `/security-review` found the same issue (medium): Next keeps left pages hidden with their state (`cacheComponents`), so after a sign-out in another tab the previous user's data could reappear. Reproduced in headless Chrome, fixed in all four data hooks (Live and Agents had it since M1/M4) and checked again, except on Agents (needs a private session). No automated test covers it (needs a browser: Playwright, M7). The fix has not had a `/code-review` of its own.
+- Checked in headless Chrome against the local production build: filters, back button, invalid links, network failure and recovery, sign-out from another tab; 0 CSP issues.
+
 ## Decisions
 - Monolithic Next.js at repo root (no `client/`/`server/`).
 - Demo isolation via Supabase anonymous sessions + RLS.
@@ -52,4 +59,4 @@ M4 (Python agent + Agents page): 114 unit + 58 integration tests pass against Su
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M5 — Overview + history (needs owner approval to start).
+M6 — Demo scenarios + hardening (needs owner approval to start). Decide then: retention of real events, and whether alerts get the open/acknowledged state of PROJECT.md (no milestone covers it).
