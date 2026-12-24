@@ -17,7 +17,7 @@ export async function simulateForCurrentUser(input: SimulateRequest): Promise<Si
   const { data } = await client.auth.getClaims(); // verifies the JWT, not just the cookie
   if (!data?.claims) return "unauthenticated";
 
-  const code = await insertDemoEvents(client, buildScenario(input.scenario, input.count));
+  const code = await insertDemoEvents(client, buildScenario(input.scenario));
   if (!code) return "ok";
   return ERRORS[code] ?? "failed";
 }

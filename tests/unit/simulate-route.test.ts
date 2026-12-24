@@ -10,7 +10,7 @@ function post(body: string, origin: string | null = "https://soc.test") {
   if (origin) headers.origin = origin;
   return POST(new Request("https://soc.test/api/demo/simulate", { method: "POST", headers, body }));
 }
-const valid = JSON.stringify({ scenario: "normal", count: 2 });
+const valid = JSON.stringify({ scenario: "normal" });
 
 describe("POST /api/demo/simulate", () => {
   beforeEach(() => simulate.mockReset().mockResolvedValue("ok"));
