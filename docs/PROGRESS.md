@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M6 — in progress, M6.1 and M6.2 done (public demo: https://minisoc.vercel.app)
+## Current: M6 — in progress, M6.1 to M6.3 done (public demo: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -51,6 +51,7 @@ M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6
 - M6.1 integration tests run against a separate Supabase project, read only from `.env.test.local`; the production host is refused (setup in docs/DEPLOYMENT.md). 146 unit + 69 integration + 38 agent tests pass against it.
 - M6.2 migrations `20261224000000_retention` + `20261224000001_retention_review_fixes`: `pg_cron` cleanup, retention, daily storage quota per agent in bytes (replaces the planned row cap, see docs/DATABASE.md), `service_role` reduced to `SELECT` on `events`. `/security-review`: no findings. `/code-review`: 4 findings fixed in the second migration (silent loss of detection over the quota, wrong advice on token rotation, visitors deleted with the page open, one failure undoing the whole cleanup). These fixes have not had a review of their own (M6.5). 146 unit + 71 integration + 38 agent tests pass against the test project.
 - M6.2 deployed and verified on the public URL (2026-12-24): 4 jobs active, simulation raises its 3 alerts, a second session sees nothing, visitors cannot run the cleanup (42501). Real ingestion in production was not exercised after the migration.
+- M6.3 scenarios `full_attack` (scan, brute force, access: exactly one alert per rule) and `distributed` (one IP per attempt: no alert, shows a known limit), with a note on what to expect and on the silence after an alert. The API takes only the scenario name; the server decides the events. 149 unit + 71 integration + 38 agent tests pass; checked in headless Chrome (desktop and mobile), 0 CSP issues. `/code-review`: 2 findings fixed. No migrations.
 
 ## Decisions
 - M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
@@ -66,4 +67,4 @@ M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M6.3 — demo scenarios (needs owner approval to start).
+M6.4 — CAPTCHA and firewall (needs owner approval to start).
