@@ -49,10 +49,10 @@ M5 (Overview + history): 139 unit + 69 integration + 38 agent tests pass against
 
 M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6.2 scheduled cleanup and retention, M6.3 scenarios, M6.4 CAPTCHA and firewall, M6.5 offensive tests and reviews.
 - M6.1 integration tests run against a separate Supabase project, read only from `.env.test.local`; the production host is refused (setup in docs/DEPLOYMENT.md). 146 unit + 69 integration + 38 agent tests pass against it.
-- To do in M6.2: explicit `service_role` grant on `events` (today it depends on the project's default privileges).
+- M6.2 (in progress) migrations `20261224000000_retention` + `20261224000001_retention_review_fixes`: `pg_cron` cleanup, retention, daily storage quota per agent in bytes (replaces the planned row cap, see docs/DATABASE.md), `service_role` reduced to `SELECT` on `events`. `/security-review`: no findings. `/code-review`: 4 findings fixed in the second migration (silent loss of detection over the quota, wrong advice on token rotation, visitors deleted with the page open, one failure undoing the whole cleanup). Not in production yet: deploy the application before the second migration.
 
 ## Decisions
-- M6: real events kept 30 days and alerts 90, plus a row cap to be set after measuring; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
+- M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
 - Monolithic Next.js at repo root (no `client/`/`server/`).
 - Demo isolation via Supabase anonymous sessions + RLS.
 - Private mode auth: magic link (approved).
