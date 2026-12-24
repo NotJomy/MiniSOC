@@ -1,3 +1,4 @@
+import { getCaptchaToken } from "@/data/captcha";
 import { getBrowserClient } from "@/data/supabase/browser";
 import { toSessionInfo, type SessionInfo } from "@/lib/login";
 
@@ -16,9 +17,10 @@ const NOT_REVEALED = new Set([
 
 /** Emails a sign-in link. Never creates an account: owners are added in the Supabase dashboard. */
 export async function requestMagicLink(email: string, redirectTo: string): Promise<MagicLinkResult> {
+  const captchaToken = await getCaptchaToken();
   const { error } = await getBrowserClient().auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
+    options: { shouldCreateUser: false, emailRedirectTo: redirectTo, captchaToken },
   });
   if (!error || NOT_REVEALED.has(error.code ?? "")) return "sent";
   return error.status === 429 ? "rate_limited" : "failed";

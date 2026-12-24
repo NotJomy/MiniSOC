@@ -4,6 +4,7 @@ import {
   isAuthSessionMissingError,
   type SupabaseClient,
 } from "@supabase/supabase-js";
+import { getCaptchaToken } from "@/data/captcha";
 import { getPublicEnv } from "@/lib/env";
 
 let client: SupabaseClient | undefined;
@@ -15,9 +16,9 @@ export function getBrowserClient(): SupabaseClient {
   return client;
 }
 
-async function getOrCreateUserId(): Promise<string> {
-  const supabase = getBrowserClient();
-  const existing = await supabase.auth.getSession();
+/** Undefined when a demo session may be started. */
+async function currentUserId(): Promise<string | undefined> {
+  const existing = await getBrowserClient().auth.getSession();
   if (existing.data.session) return existing.data.session.user.id;
   // A refresh that failed for lack of network keeps the real session in storage: signing in
   // anonymously now would overwrite it. Only a rejected or missing session may be replaced.
@@ -25,8 +26,17 @@ async function getOrCreateUserId(): Promise<string> {
   if (failure && !isAuthApiError(failure) && !isAuthSessionMissingError(failure)) {
     throw new Error("Could not read the session");
   }
+  return undefined;
+}
 
-  const { data, error } = await supabase.auth.signInAnonymously();
+async function getOrCreateUserId(captchaToken: string | undefined): Promise<string> {
+  // Again: solving the CAPTCHA takes time, and another tab may have signed in meanwhile.
+  const existing = await currentUserId();
+  if (existing) return existing;
+
+  const { data, error } = await getBrowserClient().auth.signInAnonymously({
+    options: { captchaToken },
+  });
   if (error || !data.user) throw new Error("Could not start a demo session");
   return data.user.id;
 }
@@ -38,8 +48,12 @@ async function getOrCreateUserId(): Promise<string> {
  */
 export function ensureSession(): Promise<string> {
   pendingSession ??= (async () => {
-    if (!navigator.locks) return getOrCreateUserId();
-    return await navigator.locks.request("minisoc-session", getOrCreateUserId);
+    const existing = await currentUserId();
+    if (existing) return existing;
+    // Outside the lock: a hidden tab waiting for a click must not block the others.
+    const captchaToken = await getCaptchaToken();
+    if (!navigator.locks) return getOrCreateUserId(captchaToken);
+    return await navigator.locks.request("minisoc-session", () => getOrCreateUserId(captchaToken));
   })().finally(() => {
     pendingSession = undefined;
   });

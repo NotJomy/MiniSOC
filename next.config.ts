@@ -7,11 +7,15 @@ const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host
   : "*.supabase.co";
 
+// Turnstile runs its script and its iframe from here. Not allowed while the CAPTCHA is off.
+const captcha = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "";
+
 // 'unsafe-inline' scripts: Next.js emits inline scripts, and a nonce-based policy would
-// force every page to render dynamically. Revisit in M6 (see docs/SECURITY.md).
+// force every page to render dynamically. Accepted risk (see docs/SECURITY.md).
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${captcha}`,
+  `frame-src${captcha || " 'none'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",

@@ -8,6 +8,7 @@ Only platform for the app: **Vercel**. Backend services: **Supabase**. No other 
 | `NEXT_PUBLIC_SUPABASE_URL` | client+server | public |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client+server | public, protected by RLS |
 | `SUPABASE_SERVICE_ROLE_KEY` | **server only** | required from M2 (`/api/ingest`); mark as Sensitive in Vercel; never prefix `NEXT_PUBLIC_`, never commit. Without it ingest answers 500 |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | client+server | public; optional. Turns on the CAPTCHA and its CSP entries at build time |
 Real values go in `.env.local` (git-ignored) and Vercel project settings.
 
 ## Setup
@@ -16,6 +17,19 @@ Real values go in `.env.local` (git-ignored) and Vercel project settings.
 3. Set both `NEXT_PUBLIC_*` variables **before the first build**: they are inlined into the bundle and the CSP is derived from the URL at build time. Changing them requires a redeploy.
 4. Supabase → Authentication → URL Configuration: set Site URL to the Vercel domain, and add `<domain>/auth/callback` and `http://localhost:3000/auth/callback` to Redirect URLs. Create the owner account under Authentication → Users (the login form never creates accounts).
 5. Verify: public URL in a private window, "Live" status and WSS in DevTools, two sessions isolated, security headers.
+
+## CAPTCHA (Cloudflare Turnstile)
+Supabase Auth verifies the token; the secret key exists only in its dashboard. Order matters, or nobody can start a demo session:
+1. Cloudflare → Turnstile: widget in *Managed* mode for the production hostname.
+2. Vercel: set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Production) and redeploy. Tokens are now sent, and ignored.
+3. Supabase (production) → Authentication → Attack Protection: enable CAPTCHA, provider Turnstile, secret key.
+
+To undo it, go backwards: disable it in Supabase first. Local development against that project needs the site key in `.env.local` and `localhost` among the hostnames of the widget.
+
+`tests/integration/captcha.test.ts` checks what Supabase enforces. In the **test** project, enable CAPTCHA with Cloudflare's public always-pass test secret `1x0000000000000000000000000000000AA`, run `TEST_CAPTCHA=1 npx vitest run tests/integration/captcha.test.ts`, and disable it again: the other integration tests need it off.
+
+## Firewall
+Vercel → Firewall → one rate limit rule (Hobby allows one per project): path starts with `/api/`, fixed window of 60 s, 120 requests, key IP, action 429. An agent sends at most 62 requests a minute and an open page about 4.
 
 ## Test project
 Integration tests create and delete users and rows, so they use a second Supabase project, never production:

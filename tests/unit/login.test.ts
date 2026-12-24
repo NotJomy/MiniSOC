@@ -6,6 +6,7 @@ import { toSessionInfo } from "@/lib/login";
 
 const signInWithOtp = vi.hoisted(() => vi.fn());
 vi.mock("@/data/supabase/server", () => ({ exchangeLoginCode: vi.fn() }));
+vi.mock("@/data/captcha", () => ({ getCaptchaToken: async () => "captcha-token" }));
 vi.mock("@/data/supabase/browser", () => ({
   getBrowserClient: () => ({ auth: { signInWithOtp } }),
 }));
@@ -53,7 +54,11 @@ describe("requestMagicLink", () => {
     expect(await request()).toBe("sent");
     expect(signInWithOtp).toHaveBeenCalledWith({
       email: "a@soc.test",
-      options: { shouldCreateUser: false, emailRedirectTo: "https://soc.test/auth/callback" },
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: "https://soc.test/auth/callback",
+        captchaToken: "captcha-token",
+      },
     });
   });
 

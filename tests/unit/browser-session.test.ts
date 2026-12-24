@@ -1,5 +1,5 @@
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { signOut } from "@/data/auth";
 import { ensureSession, onUserChange } from "@/data/supabase/browser";
 
@@ -11,11 +11,15 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("@supabase/ssr", () => ({ createBrowserClient: () => ({ auth }) }));
 vi.mock("@/lib/env", () => ({ getPublicEnv: () => ({}) }));
+const getCaptchaToken = vi.hoisted(() => vi.fn());
+vi.mock("@/data/captcha", () => ({ getCaptchaToken }));
 
 const none = (error: unknown = null) => ({ data: { session: null }, error });
 
 describe("ensureSession", () => {
+  afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
+    getCaptchaToken.mockReset().mockResolvedValue("captcha-token");
     auth.getSession.mockReset();
     auth.signInAnonymously.mockReset().mockResolvedValue({ data: { user: { id: "demo" } }, error: null });
   });
@@ -24,6 +28,7 @@ describe("ensureSession", () => {
     auth.getSession.mockResolvedValue({ data: { session: { user: { id: "owner" } } }, error: null });
     expect(await ensureSession()).toBe("owner");
     expect(auth.signInAnonymously).not.toHaveBeenCalled();
+    expect(getCaptchaToken).not.toHaveBeenCalled();
   });
 
   it("never replaces a session that could not be refreshed for lack of network", async () => {
@@ -35,8 +40,42 @@ describe("ensureSession", () => {
   it("starts a demo session when there is none or the server rejected it", async () => {
     auth.getSession.mockResolvedValue(none());
     expect(await ensureSession()).toBe("demo");
+    expect(auth.signInAnonymously).toHaveBeenCalledWith({ options: { captchaToken: "captcha-token" } });
     auth.getSession.mockResolvedValue(none(new AuthApiError("gone", 400, "refresh_token_not_found")));
     expect(await ensureSession()).toBe("demo");
+  });
+
+  it("keeps a private session that appeared while the CAPTCHA was being solved", async () => {
+    auth.getSession.mockResolvedValue(none());
+    getCaptchaToken.mockImplementation(async () => {
+      auth.getSession.mockResolvedValue({ data: { session: { user: { id: "owner" } } }, error: null });
+      return "captcha-token";
+    });
+    expect(await ensureSession()).toBe("owner");
+    expect(auth.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it("does not hold the lock between tabs while the CAPTCHA is being solved", async () => {
+    const steps: string[] = [];
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: async (_name: string, run: () => Promise<string>) => {
+          steps.push("lock");
+          return run();
+        },
+      },
+    });
+    auth.getSession.mockResolvedValue(none());
+    getCaptchaToken.mockImplementation(async () => void steps.push("captcha"));
+    expect(await ensureSession()).toBe("demo");
+    expect(steps).toEqual(["captcha", "lock"]);
+  });
+
+  it("does not sign in when the CAPTCHA fails", async () => {
+    auth.getSession.mockResolvedValue(none());
+    getCaptchaToken.mockRejectedValue(new Error("CAPTCHA failed"));
+    await expect(ensureSession()).rejects.toThrow("CAPTCHA failed");
+    expect(auth.signInAnonymously).not.toHaveBeenCalled();
   });
 });
 
