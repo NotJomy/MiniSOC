@@ -1,13 +1,12 @@
 import tsconfigPaths from "vite-tsconfig-paths";
-import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
+import { loadTestEnv } from "./tests/test-env";
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(() => ({
   plugins: [tsconfigPaths()],
   test: {
     environment: "node",
-    // Public vars plus the service-role key, loaded for integration tests only (test process).
-    env: loadEnv(mode, process.cwd(), ["NEXT_PUBLIC_", "SUPABASE_SERVICE_ROLE_KEY"]),
+    env: loadTestEnv(), // never .env.local: that is production
     include: ["tests/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],
   },
 }));

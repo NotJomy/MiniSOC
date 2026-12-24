@@ -17,6 +17,13 @@ Real values go in `.env.local` (git-ignored) and Vercel project settings.
 4. Supabase → Authentication → URL Configuration: set Site URL to the Vercel domain, and add `<domain>/auth/callback` and `http://localhost:3000/auth/callback` to Redirect URLs. Create the owner account under Authentication → Users (the login form never creates accounts).
 5. Verify: public URL in a private window, "Live" status and WSS in DevTools, two sessions isolated, security headers.
 
+## Test project
+Integration tests create and delete users and rows, so they use a second Supabase project, never production:
+1. Create the project, enable anonymous sign-ins, and run all `supabase/migrations/*.sql` in order.
+2. Put its URL, anon key and service-role key in `.env.test.local` (git-ignored), with the same variable names as above.
+
+Tests read only that file, not `.env.local` or the shell. Without it the integration tests are skipped with a warning; a partial file or the production host stops the run. Apply every new migration to the test project first, then to production.
+
 ## Free-plan limits (checked 2026-12-19 against official pages)
 | Service | Limit | Source |
 |---|---|---|

@@ -26,7 +26,7 @@ docs/                                  project documentation
 ```
 
 ## Quickstart
-`npm install`, create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then `npm run dev`. Note: with those variables set, `npm test` also runs integration tests that create users and rows in that Supabase project.
+`npm install`, create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then `npm run dev`. `npm test` runs the integration tests only if a separate test project is configured (see [DEPLOYMENT](docs/DEPLOYMENT.md)).
 
 ## Docs
 [PROJECT](docs/PROJECT.md) · [ROADMAP](docs/ROADMAP.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [PROTOCOL](docs/PROTOCOL.md) · [DATABASE](docs/DATABASE.md) · [SECURITY](docs/SECURITY.md) · [DEPLOYMENT](docs/DEPLOYMENT.md) · [PROGRESS](docs/PROGRESS.md)
