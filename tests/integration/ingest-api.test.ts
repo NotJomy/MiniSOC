@@ -179,9 +179,14 @@ describe.skipIf(!enabled)("POST /api/ingest (real Supabase)", () => {
       timestampHeader: String(Math.floor(Date.now() / 1000)),
       body: JSON.stringify(ev()),
     });
-    const outcomes = [];
-    for (let i = 0; i < 4; i++) outcomes.push(await handleIngest(input(limited.token), { rateLimit: 3 }));
-    expect(outcomes.map((o) => o.kind)).toEqual(["ok", "ok", "ok", "rate_limited"]);
+    // Three calls fit in one fixed window, or up to six if the calls straddle two of them.
+    const kinds: string[] = [];
+    while (kinds.length < 7 && kinds.at(-1) !== "rate_limited") {
+      kinds.push((await handleIngest(input(limited.token), { rateLimit: 3 })).kind);
+    }
+    expect(kinds.at(-1)).toBe("rate_limited");
+    expect(kinds.length).toBeGreaterThan(3);
+    expect(kinds.slice(0, -1).every((kind) => kind === "ok")).toBe(true);
     expect((await handleIngest(input(other.token), { rateLimit: 3 })).kind).toBe("ok");
   });
 });

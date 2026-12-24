@@ -81,9 +81,11 @@ describe.skipIf(!enabled)("POST /api/agents/heartbeat (real Supabase)", () => {
   it("has a quota per agent, separate from ingest", async () => {
     const agent = await newAgent();
     const input = { authorization: `Bearer ${agent.token}`, timestampHeader: String(now()) };
-    // Ends in "rate_limited" even if the calls straddle a fixed-window boundary.
+    // One call fits in a fixed window, or two if the calls straddle two of them.
     const kinds: string[] = [];
-    for (let i = 0; i < 4; i++) kinds.push((await handleHeartbeat(input, { rateLimit: 1 })).kind);
+    while (kinds.length < 3 && kinds.at(-1) !== "rate_limited") {
+      kinds.push((await handleHeartbeat(input, { rateLimit: 1 })).kind);
+    }
     expect(kinds[0]).toBe("ok");
     expect(kinds.at(-1)).toBe("rate_limited");
     // The body is invalid on purpose: reaching validation proves ingest was not limited.
