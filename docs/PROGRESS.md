@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M5 — complete (public demo: https://minisoc.vercel.app)
+## Current: M6 — in progress, M6.1 done (public demo: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -47,11 +47,16 @@ M5 (Overview + history): 139 unit + 69 integration + 38 agent tests pass against
 - Checked in headless Chrome against the local production build: filters, back button, invalid links, network failure and recovery, sign-out from another tab; 0 CSP issues.
 - Deployed and verified on the public URL (2026-12-23): pages 200, `/api/agents` without session 401, simulation, alerts and history working, no data left after a sign-out in another tab. Checked by hand by the owner: the same on Agents with the private account.
 
+M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6.2 scheduled cleanup and retention, M6.3 scenarios, M6.4 CAPTCHA and firewall, M6.5 offensive tests and reviews.
+- M6.1 integration tests run against a separate Supabase project, read only from `.env.test.local`; the production host is refused (setup in docs/DEPLOYMENT.md). 146 unit + 69 integration + 38 agent tests pass against it.
+- To do in M6.2: explicit `service_role` grant on `events` (today it depends on the project's default privileges).
+
 ## Decisions
+- M6: real events kept 30 days and alerts 90, plus a row cap to be set after measuring; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
 - Monolithic Next.js at repo root (no `client/`/`server/`).
 - Demo isolation via Supabase anonymous sessions + RLS.
 - Private mode auth: magic link (approved).
-- Skills: none now; `supabase-rls` at M1, `websocket-lab` with labs. Subagents: none until M6.
+- Skills: none now; `supabase-rls` at M1, `websocket-lab` with labs. Subagents: none (`/security-review` covers it).
 - Realtime via `postgres_changes` (RLS-aware).
 - Git: small single-feature commits/pushes. Branch renamed `master` → `main`.
 - UI: square corners by default; rounded allowed on a few deliberate components (goal: avoid a generic look).
@@ -60,4 +65,4 @@ M5 (Overview + history): 139 unit + 69 integration + 38 agent tests pass against
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M6 — Demo scenarios + hardening (needs owner approval to start). Decide then: retention of real events, and whether alerts get the open/acknowledged state of PROJECT.md (no milestone covers it).
+M6.2 — scheduled cleanup and retention (needs owner approval to start).
