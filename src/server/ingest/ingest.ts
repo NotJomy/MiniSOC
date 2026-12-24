@@ -1,4 +1,9 @@
-import { AgentRejectedError, ingestEvents, InvalidBatchError } from "@/data/ingest";
+import {
+  AgentRejectedError,
+  ingestEvents,
+  InvalidBatchError,
+  QuotaExceededError,
+} from "@/data/ingest";
 import { parseIngestBody, toDbEvent } from "@/lib/ingest";
 import { authenticateAgent, type AgentCredentials } from "@/server/agents/authenticate";
 
@@ -43,6 +48,7 @@ export async function handleIngest(
   } catch (error) {
     if (error instanceof AgentRejectedError) return { kind: "unauthorized" };
     if (error instanceof InvalidBatchError) return { kind: "invalid" };
+    if (error instanceof QuotaExceededError) return { kind: "rate_limited" };
     console.error("ingest failed:", error instanceof Error ? error.message : "unknown error");
     return { kind: "failed" };
   }

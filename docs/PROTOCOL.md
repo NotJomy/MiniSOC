@@ -29,7 +29,7 @@ Token: `msoc_` + 43 base64url chars, created with `npm run agent-token` (shown o
 | 400 | invalid JSON or schema (generic `{"error":"invalid_request"}`, no details) |
 | 401 | missing/invalid/revoked token or timestamp outside ±5 min |
 | 413 | payload too large |
-| 429 | rate limited (`Retry-After: 60`) |
+| 429 | rate limited, or daily storage quota of the agent used up (`Retry-After: 60`) |
 | 500 | server error (generic) |
 
 ## Heartbeat

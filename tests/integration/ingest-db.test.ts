@@ -194,6 +194,17 @@ describe.skipIf(!enabled)("ingestion schema (real Supabase)", () => {
     await deleteUsers(owner.id);
   }, 60_000);
 
+  it("no API role can run the cleanup, and service_role can only read events", async () => {
+    for (const fn of ["purge_demo_data", "purge_old_data", "purge_idle_visitors"]) {
+      for (const client of [publicClient(), a.c, service]) {
+        expect((await client.rpc(fn)).error?.code).toBe("42501");
+      }
+    }
+    const row = { owner_id: a.id, ...ev() };
+    expect((await service.from("events").insert(row)).error?.code).toBe("42501");
+    expect((await service.from("events").delete().eq("owner_id", a.id)).error?.code).toBe("42501");
+  });
+
   it("rejects a revoked agent", async () => {
     const id = await newAgent(a.id);
     await service.from("agents").update({ revoked_at: new Date().toISOString() }).eq("id", id);

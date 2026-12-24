@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { POST } from "@/app/api/ingest/route";
 import { generateToken, hashToken, tokenPrefix } from "@/lib/agent-token";
 import { MAX_BODY_BYTES } from "@/lib/ingest";
+import { parseAlertRows } from "@/lib/alerts";
 import { handleIngest } from "@/server/ingest/ingest";
 import { deleteUsers, enabled, ownerId as newOwner, serviceClient } from "./users";
 
@@ -169,6 +170,34 @@ describe.skipIf(!enabled)("POST /api/ingest (real Supabase)", () => {
     const agent = await newAgent();
     const res = await send(agent.token, null, { raw: "x".repeat(MAX_BODY_BYTES + 1) });
     expect(res.status).toBe(413);
+  });
+
+  it("refuses new events over the daily storage quota, without affecting other agents", async () => {
+    const [limited, other] = [await newAgent(), await newAgent()];
+    // Any stored event uses up a quota of one byte; the batch that crosses the limit is accepted.
+    const { error } = await service.from("agents").update({ daily_quota_bytes: 1 }).eq("id", limited.id);
+    expect(error).toBeNull();
+    expect((await send(limited.token, ev())).status).toBe(200);
+
+    const refused = ev();
+    const res = await send(limited.token, refused);
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("60");
+    expect(await countRows(refused.event_id)).toBe(0);
+    expect((await send(other.token, ev())).status).toBe(200);
+
+    // Its owner is told, once: a refused agent still looks online.
+    await send(limited.token, ev());
+    const alerts = await service
+      .from("alerts")
+      .select("*")
+      .eq("owner_id", ownerId)
+      .eq("rule_id", "ingest_quota_reached");
+    expect(parseAlertRows(alerts.data ?? [])).toMatchObject([{ severity: "high", event_count: 1 }]);
+
+    // Raising the quota takes effect at once.
+    await service.from("agents").update({ daily_quota_bytes: 100_000 }).eq("id", limited.id);
+    expect((await send(limited.token, refused)).status).toBe(200);
   });
 
   it("rate limits per agent with 429 and Retry-After, without affecting other agents", async () => {

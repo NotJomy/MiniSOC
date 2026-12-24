@@ -69,4 +69,15 @@ Measured on 2026-12-23 in Supabase with `scripts/sql/explain-history.sql` (RLS a
 No history query used a Seq Scan. The severity index costs about 8 MB per 120,000 events and, in a local Postgres 17, about 17% more time per bulk insert. A partial index on high/critical (160 kB) was rejected: with query parameters, generic plans ignore it. Filters by source or outcome alone have no index: a rare value still reads every event in the range.
 
 ## Retention
-Demo rows: 24 h TTL + 200-row cap per user. Real alerts do not expire yet. Private retention: to be decided against the 500 MB free-tier cap.
+Migrations `20261224000000_retention` + `20261224000001_retention_review_fixes`. The functions run as the table owner through `pg_cron`; no API role may execute them.
+
+| Job (UTC) | Function | Deletes |
+|---|---|---|
+| hourly, :17 | `purge_demo_data()` | demo events and alerts older than 24 h (`insert_demo_events` also does it, only while the demo is used) |
+| daily, 03:43 | `purge_old_data()` | real events after 30 days and real alerts after 90 (by `created_at`) |
+| daily, 03:53 | `purge_idle_visitors()` | anonymous users older than 30 days without events, agents or a session refreshed in the last day |
+| daily, 04:03 | plain `delete` | `pg_cron` history after 7 days |
+
+**Daily storage quota per agent:** `agents.daily_quota_bytes`, 8 MiB by default, reset at 00:00 UTC. `ingest_events` charges the stored size of each new event plus 300 bytes for its indexes, and refuses new batches (54000 → HTTP 429) once it is used up. Reaching it raises one `ingest_quota_reached` alert (high), because the agent still looks online. The agent keeps the refused events queued, and drops those that get older than 7 days. To accept them at once, raise the quota in the SQL Editor (at most 100 MiB): `update public.agents set daily_quota_bytes = 33554432 where id = '<agent-id>';`. Bytes and not rows, because an event of the maximum size takes about 8 KB against 620 bytes for a typical sshd one (measured on 2026-12-24, local Postgres 17, indexes included). Refusing and not deleting the oldest, because otherwise a stolen token could erase the evidence. `audit_log` has no retention.
+
+`scripts/sql/test-retention.sql` tests all this in a transaction that is rolled back (test project only).

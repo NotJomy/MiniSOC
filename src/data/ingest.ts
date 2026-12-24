@@ -6,8 +6,12 @@ const AGENT_REJECTED = "28000";
 /** SQLSTATE raised by `ingest_events` for a malformed batch or out-of-range timestamps. */
 const INVALID_BATCH = "22023";
 
+/** SQLSTATE raised by `ingest_events` when the agent used up its daily storage quota. */
+const QUOTA_EXCEEDED = "54000";
+
 export class AgentRejectedError extends Error {}
 export class InvalidBatchError extends Error {}
+export class QuotaExceededError extends Error {}
 
 /** Atomic fixed-window counter in Postgres. True while within the limit. */
 export async function consumeRateLimit(
@@ -32,6 +36,7 @@ export async function ingestEvents(agentId: string, events: readonly object[]): 
   });
   if (error?.code === AGENT_REJECTED) throw new AgentRejectedError();
   if (error?.code === INVALID_BATCH) throw new InvalidBatchError();
+  if (error?.code === QUOTA_EXCEEDED) throw new QuotaExceededError();
   if (error || typeof data !== "number") throw new Error("Could not store events");
   return data;
 }

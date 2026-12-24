@@ -1,7 +1,7 @@
 import { SeverityBadge } from "@/components/severity-badge";
 import { ruleNames, type AlertRow } from "@/lib/alerts";
 
-const headings = ["Raised", "Severity", "Rule", "Source IP", "User", "Count at alert", "Activity"];
+const headings = ["Raised", "Severity", "Rule", "Source", "User", "Count at alert", "Activity"];
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString();
 const dateTime = (iso: string) => new Date(iso).toLocaleString();

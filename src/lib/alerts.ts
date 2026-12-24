@@ -6,12 +6,13 @@ export const ruleNames = {
   brute_force: "Brute-force login",
   port_scan: "Port scan",
   login_after_brute_force: "Login after brute force",
+  ingest_quota_reached: "Agent quota reached",
 } as const;
 
 export const alertRowSchema = z.object({
   id: z.uuid(),
   created_at: z.string(),
-  rule_id: z.enum(["brute_force", "port_scan", "login_after_brute_force"]),
+  rule_id: z.enum(["brute_force", "port_scan", "login_after_brute_force", "ingest_quota_reached"]),
   severity: z.enum(["info", "low", "medium", "high", "critical"]),
   subject: z.string().max(64),
   event_count: z.number().int().positive(),
