@@ -52,4 +52,4 @@ Created locally, never over HTTP: `npm run agent-token -- create --owner <user-u
 
 ## Operations
 - Paused project: restore from the Supabase dashboard. Keep-alive is manual for now.
-- Anonymous users accumulate and are not cleaned automatically; delete old ones from the dashboard. Automate and consider CAPTCHA in M6.
+- Anonymous users accumulate and are deleted by a daily job once idle (docs/DATABASE.md, Retention).
