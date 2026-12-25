@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { BucketTable, RankedBars, StatTiles } from "@/components/overview-parts";
-import { overviewSchema, parseOverviewRange, type Bucket } from "@/lib/overview";
+import { BucketTable, EventTotals, Sources } from "@/components/overview-parts";
+import { formatBucket, overviewSchema, parseOverviewRange, type Bucket } from "@/lib/overview";
 
 const bucket = (t: string, counts: Partial<Bucket> = {}): Bucket => ({
   t, info: 0, low: 0, medium: 0, high: 0, critical: 0, ...counts,
@@ -11,7 +11,7 @@ describe("parseOverviewRange", () => {
   it("falls back to the default for anything unknown", () => {
     expect(parseOverviewRange("7d")).toBe("7d");
     for (const value of [null, "", "all", "30d", "toString"]) {
-      expect(parseOverviewRange(value)).toBe("24h");
+      expect(parseOverviewRange(value)).toBe("1h");
     }
   });
 });
@@ -35,18 +35,18 @@ describe("overviewSchema", () => {
 
 describe("overview parts", () => {
   it("renders hostile labels as inert text", () => {
-    const rows = [{ label: "<img src=x onerror=alert(1)>", count: 1 }];
-    const html = renderToStaticMarkup(<RankedBars title="IPs" rows={rows} empty="-" />);
+    const ips = [{ ip: "<img src=x onerror=alert(1)>", count: 1 }];
+    const html = renderToStaticMarkup(<Sources ips={ips} range="1h" alerted={new Set()} />);
     expect(html).not.toContain("<img");
     expect(html).toContain("&lt;img");
   });
 
-  it("scales bars to the largest value and explains an empty list", () => {
-    const rows = [{ label: "a", count: 8 }, { label: "b", count: 2 }];
-    const html = renderToStaticMarkup(<RankedBars title="IPs" rows={rows} empty="Nothing" />);
-    expect(html).toContain("width:100%");
-    expect(html).toContain("width:25%");
-    expect(renderToStaticMarkup(<RankedBars title="IPs" rows={[]} empty="Nothing" />)).toContain("Nothing");
+  it("puts the addresses that raised alerts before the busiest ones", () => {
+    const ips = [{ ip: "198.51.100.1", count: 90 }, { ip: "203.0.113.1", count: 2 }];
+    const html = renderToStaticMarkup(<Sources ips={ips} range="7d" alerted={new Set(["203.0.113.1"])} />);
+    expect(html).toMatch(/>203\.0\.113\.1<.*Raised alerts.*>198\.51\.100\.1</);
+    expect(html.match(/Raised alerts/g)).toHaveLength(1);
+    expect(html).toContain("/events?view=history&amp;range=7d&amp;ip=203.0.113.1");
   });
 
   it("lists only buckets with events in the table", () => {
@@ -55,9 +55,22 @@ describe("overview parts", () => {
     expect(html.match(/<tr/g)).toHaveLength(2); // heading and one row
   });
 
-  it("shows the four totals", () => {
-    const totals = { events: 11, failed: 22, alerts: 33, critical_alerts: 44 };
-    const html = renderToStaticMarkup(<StatTiles totals={totals} />);
-    for (const value of [11, 22, 33, 44]) expect(html).toContain(`>${value}<`);
+  it("adds up the severities and links each one to its events", () => {
+    const stats = {
+      from: "", to: "", alerts_by_rule: [], top_ips: [],
+      totals: { events: 11, failed: 7, alerts: 0, critical_alerts: 0 },
+      series: [bucket("2026-01-01T00:00:00Z", { low: 4 }), bucket("2026-01-01T01:00:00Z", { low: 6, high: 1 })],
+    };
+    const text = renderToStaticMarkup(<EventTotals stats={stats} range="1h" />);
+    expect(text).toContain("11 events");
+    expect(text).toContain("7 of them failed or denied");
+    expect(text).toMatch(/severity=low"[^>]*>10 low</);
+    expect(text).toMatch(/severity=critical"[^>]*>0 critical</);
+  });
+
+  it("writes the day only in the longest range", () => {
+    const t = new Date(2026, 11, 24, 18, 5).toISOString();
+    expect(formatBucket(t, "1h")).toBe("18:05");
+    expect(formatBucket(t, "7d")).toBe("24 Dec 18:05");
   });
 });

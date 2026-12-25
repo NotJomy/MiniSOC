@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { alertRowSchema } from "@/lib/alerts";
+import { formatDay, formatTime } from "@/lib/time";
 
 export const OVERVIEW_POLL_MS = 15_000;
 
@@ -15,7 +16,7 @@ export const overviewRanges: Record<OverviewRange, string> = {
 /** Range in the URL; anything unknown means the default, which the page shows as selected. */
 export function parseOverviewRange(value: string | null): OverviewRange {
   const parsed = overviewRangeSchema.safeParse(value);
-  return parsed.success ? parsed.data : "24h";
+  return parsed.success ? parsed.data : "1h";
 }
 
 const count = z.number().int().nonnegative();
@@ -43,8 +44,6 @@ export type Overview = z.infer<typeof overviewSchema>;
 
 /** Start of a bucket in local time; days matter only in the longest range. */
 export function formatBucket(t: string, range: OverviewRange): string {
-  const date = new Date(t);
-  const time = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  if (range !== "7d") return time;
-  return `${date.toLocaleDateString([], { day: "2-digit", month: "2-digit" })} ${time}`;
+  const time = formatTime(t).slice(0, 5);
+  return range === "7d" ? `${formatDay(t)} ${time}` : time;
 }

@@ -15,8 +15,10 @@ import {
 } from "@/lib/attack";
 import { OVERVIEW_POLL_MS, type Overview, type OverviewRange } from "@/lib/overview";
 
-type OverviewData = {
+export type OverviewData = {
   userId: string;
+  /** When this answer was asked for (epoch, ms). */
+  readAt: number;
   range: OverviewRange;
   stats: Overview;
   /** The most recent alerts, whatever the range. */
@@ -88,6 +90,7 @@ export function useOverview(range: OverviewRange) {
         });
         const client = getBrowserClient();
         const signal = AbortSignal.timeout(OVERVIEW_POLL_MS);
+        const askedAt = Date.now();
         const readAt = performance.now();
         const [stats, alerts] = await Promise.all([
           fetchOverview(client, range, signal),
@@ -99,7 +102,7 @@ export function useOverview(range: OverviewRange) {
         const found = attack && (await fetchAttackEvents(client, attack, signal));
         if (cancelled) return;
         const shown = attack && found && { ...attack, ...found };
-        const next = { userId, range, stats, alerts, attack: shown };
+        const next = { userId, readAt: askedAt, range, stats, alerts, attack: shown };
         lastRef.current = next;
         setState((s) => ({
           data: withChanges(next, readAt, s.data?.alerts ?? [], changedAt.current),

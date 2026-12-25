@@ -18,11 +18,14 @@ type EventsChartProps = { series: Bucket[]; range: OverviewRange };
 
 const tick = { fontSize: 12, fill: "var(--muted-foreground)" };
 
-/** Events per bucket, stacked by severity with the most severe at the baseline. */
+/**
+ * Events per bucket, stacked by severity with the most severe at the baseline. Not a stop for the
+ * keyboard: the same numbers are in a table next to it.
+ */
 export function EventsChart({ series, range }: EventsChartProps) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={series} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
+      <BarChart accessibilityLayer={false} data={series} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis
           dataKey="t"

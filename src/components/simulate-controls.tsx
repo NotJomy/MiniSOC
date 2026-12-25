@@ -33,16 +33,14 @@ const scenarios: { id: ScenarioId; label: string; result: string }[] = [
   },
 ];
 
-export function SimulateControls({ onSimulated }: { onSimulated?: () => void }) {
+export function SimulateControls() {
   const session = useSessionInfo();
   const { run, pending, error } = useSimulation();
   const [result, setResult] = useState<string>();
 
   async function simulate({ id, result }: (typeof scenarios)[number]) {
     setResult(undefined);
-    if (!(await run(id))) return;
-    setResult(result);
-    onSimulated?.();
+    if (await run(id)) setResult(result);
   }
 
   // The database rejects demo writes from private accounts; do not offer them.
