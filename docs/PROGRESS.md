@@ -54,6 +54,7 @@ M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6
 - M6.3 scenarios `full_attack` (scan, brute force, access: exactly one alert per rule) and `distributed` (one IP per attempt: no alert, shows a known limit), with a note on what to expect and on the silence after an alert. The API takes only the scenario name; the server decides the events. 149 unit + 71 integration + 38 agent tests pass; checked in headless Chrome (desktop and mobile), 0 CSP issues. `/code-review`: 2 findings fixed. No migrations.
 - M6.4 Turnstile CAPTCHA on demo sessions and login (optional, by site key) and a Vercel Firewall rate limit. 159 unit + 71 integration + 38 agent tests pass, plus 2 opt-in tests of what Supabase enforces (anonymous, magic link and password sign-ins need a token; refresh and the admin API do not). `/code-review`: 2 findings fixed (demo session replacing a private one, hidden tab blocking the others); the fixes have not had a review of their own (M6.5).
 - M6.4 verified on the public URL (2026-12-24): sign-in without a token or with a fake one refused (`captcha_failed`); the firewall answers 429 from request 121 on all of `/api/`, pages keep working, and it recovers within a minute. Checked by hand by the owner in a private window: demo, simulation and magic link.
+- M6.5 (in progress) offensive tests against the test project (`tests/integration/offensive.test.ts`), OWASP walk-through in docs/SECURITY.md, and migrations `20261224000002` to `20261224000004`, applied in the test project only. Found and fixed: Realtime told subscribers without a session that a row had been inserted; the demo cleanup could take seconds with a stale cached plan and hold the connections of everybody else (docs/DATABASE.md); late rows after a sign-out; a tab waiting for the CAPTCHA although another one had signed in. `/security-review`: no findings. `/code-review`: 5 findings; fixed a page that claimed to be live before subscribing, missing attacks without a session and two inaccurate claims in docs/SECURITY.md; rate limits at a window change recorded there as a known limit.
 
 ## Decisions
 - M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
@@ -66,7 +67,8 @@ M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6
 - UI: square corners by default; rounded allowed on a few deliberate components (goal: avoid a generic look).
 
 ## Pending / open
+- Watch: on 2026-12-24 the integration test "parallel identical requests store exactly one row" (`ingest-db`) hit its 5 s timeout once in three full runs. Cause unknown; not reproduced in 2,470 parallel requests, alone and under load. If it happens again, export the Postgres logs of that minute before re-running, and do not raise the timeout.
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M6.5 — offensive tests, reviews and closing the threat model (needs owner approval to start).
+M6.5 — apply migrations `20261224000002` to `20261224000004` in production and verify the public URL.

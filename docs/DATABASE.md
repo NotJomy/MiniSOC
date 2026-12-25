@@ -68,6 +68,11 @@ Measured on 2026-12-23 in Supabase with `scripts/sql/explain-history.sql` (RLS a
 
 No history query used a Seq Scan. The severity index costs about 8 MB per 120,000 events and, in a local Postgres 17, about 17% more time per bulk insert. A partial index on high/critical (160 kB) was rejected: with query parameters, generic plans ignore it. Filters by source or outcome alone have no index: a rare value still reads every event in the range.
 
+`events(agent_id, created_at)` (`20261224000003_events_agent_created_idx`) replaces the index on `agent_id` alone. Counting the events of one agent today, for the quota alert, with 400,000 events: from 83 ms and 12,501 buffers to 2 ms and 71 (2026-12-24, local Postgres 17).
+
+## Realtime without a session
+`anon` may select only `id` on `events` and `alerts` (`20261224000002_realtime_silence`) and has no policy, so it reads no rows. Without that grant, Realtime sends every subscriber with the public key an empty "Error 401" message per inserted row.
+
 ## Retention
 Migrations `20261224000000_retention` + `20261224000001_retention_review_fixes`. The functions run as the table owner through `pg_cron`; no API role may execute them.
 
@@ -81,3 +86,8 @@ Migrations `20261224000000_retention` + `20261224000001_retention_review_fixes`.
 **Daily storage quota per agent:** `agents.daily_quota_bytes`, 8 MiB by default, reset at 00:00 UTC. `ingest_events` charges the stored size of each new event plus 300 bytes for its indexes, and refuses new batches (54000 → HTTP 429) once it is used up. Reaching it raises one `ingest_quota_reached` alert (high), because the agent still looks online. The agent keeps the refused events queued, and drops those that get older than 7 days. To accept them at once, raise the quota in the SQL Editor (at most 100 MiB): `update public.agents set daily_quota_bytes = 33554432 where id = '<agent-id>';`. Bytes and not rows, because an event of the maximum size takes about 8 KB against 620 bytes for a typical sshd one (measured on 2026-12-24, local Postgres 17, indexes included). Refusing and not deleting the oldest, because otherwise a stolen token could erase the evidence. `audit_log` has no retention.
 
 `scripts/sql/test-retention.sql` tests all this in a transaction that is rolled back (test project only).
+
+## Demo cleanup and cached plans
+Until `20261224000004_demo_cleanup_plans`, the demo cleanup used `delete ... where id in (select ... for update skip locked)`. Planned while the table was almost empty, that is a nested loop that runs the subquery again for every row, and PL/pgSQL kept the plan for as long as the connection lived. Reproduced in a local Postgres 17 with 3,000 rows: 1 s and 3 s per statement, and over 40 s in the worst case, against about 5 ms with a good plan. It matches an intermittent failure of the integration suite (statement timeouts, connections waiting for a demo call that took 1.5 s).
+
+Rule: a cleanup collects the ids into an array, locks the free ones and deletes by that array, so each step reads the table once whatever the plan. After the change, 80 combinations of table size at planning time and plan mode took at most 19 ms.
