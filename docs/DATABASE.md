@@ -70,6 +70,8 @@ No history query used a Seq Scan. The severity index costs about 8 MB per 120,00
 
 `events(agent_id, created_at)` (`20261224000003_events_agent_created_idx`) replaces the index on `agent_id` alone. Counting the events of one agent today, for the quota alert, with 400,000 events: from 83 ms and 12,501 buffers to 2 ms and 71 (2026-12-24, local Postgres 17).
 
+Events of the attack in the Overview (`scripts/sql/explain-attack.sql`, 2026-12-24, local Postgres 17, 100,000 events of one user, RLS active, warm cache): 0.04 ms for a normal attack, 0.4 ms with 40,000 failed logins, 13 ms with 40,000 allowed events of the same address to discard. Custom and generic plans both use the detection index, so there is no new one.
+
 ## Realtime without a session
 `anon` may select only `id` on `events` and `alerts` (`20261224000002_realtime_silence`) and has no policy, so it reads no rows. Without that grant, Realtime sends every subscriber with the public key an empty "Error 401" message per inserted row.
 
