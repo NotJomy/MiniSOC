@@ -84,7 +84,6 @@ M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual red
 ## Pending / open
 - Watch: on 2026-12-24 the integration test "parallel identical requests store exactly one row" (`ingest-db`) hit its 5 s timeout once in three full runs. Cause unknown; not reproduced in 2,470 parallel requests, alone and under load. If it happens again, export the Postgres logs of that minute before re-running, and do not raise the timeout.
 - Not checked with a real screen reader. The fixes of the M7.2e review have not had a review of their own.
-- Live alerts raised at the same instant are not ordered by severity: the critical one can appear below the others.
 
 ## Next
 All milestones done. Optional: the WebSocket labs (docs/ROADMAP.md).

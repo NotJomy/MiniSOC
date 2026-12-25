@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AlertsTable } from "@/components/alerts-table";
-import type { AlertRow } from "@/lib/alerts";
+import { newestFirst, type AlertRow } from "@/lib/alerts";
 
 const local = (day: number, hour: number, minute: number) => new Date(2026, 11, day, hour, minute).toISOString();
 const alert = (rest: Partial<AlertRow>): AlertRow => ({
@@ -12,6 +12,16 @@ const alert = (rest: Partial<AlertRow>): AlertRow => ({
 const render = (row: AlertRow) =>
   renderToStaticMarkup(<AlertsTable alerts={[row]} onChange={() => {}} withDate />);
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+describe("newestFirst", () => {
+  it("puts the most severe first only among alerts of the same instant", () => {
+    const at = "2026-12-24T10:00:00.123456+00:00";
+    const rows = (
+      [["medium", at], ["critical", at], ["high", at], ["low", "2026-12-24T10:00:00.123457+00:00"], ["critical", "2026-12-24T09:00:00+00:00"]] as const
+    ).map(([severity, created_at]) => alert({ severity, created_at }));
+    expect(newestFirst(rows).map((row) => row.severity)).toEqual(["low", "critical", "high", "medium", "critical"]);
+  });
+});
 
 describe("AlertsTable", () => {
   it("writes the day of the activity only when it is not that of the alert", () => {

@@ -12,7 +12,7 @@ import {
 } from "@/components/history-parts";
 import { fetchAlertPage } from "@/data/alerts";
 import { useHistory, type FetchPage } from "@/hooks/use-history";
-import { alertRowSchema, ruleNames, type AlertRow } from "@/lib/alerts";
+import { alertRowSchema, newestFirst, ruleNames, type AlertRow } from "@/lib/alerts";
 import { alertFiltersSchema, historyQuery, parseFilters, type AlertFilters } from "@/lib/history";
 
 const severities = alertRowSchema.shape.severity.options.map((value) => ({ value, label: value }));
@@ -62,7 +62,7 @@ function AlertResults({ filters }: { filters: AlertFilters }) {
       <HistoryStatus status={status} count={rows.length} hasMore={hasMore} noun="alerts" />
       {rows.length > 0 || status === "ready" ? (
         <AlertsTable
-          alerts={rows}
+          alerts={newestFirst(rows)}
           onChange={replaceRow}
           withDate
           empty="No alerts match these filters."

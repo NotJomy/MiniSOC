@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { severities } from "@/lib/severity";
 
 export const MAX_LIVE_ALERTS = 50;
 
@@ -28,6 +29,17 @@ export const alertStatusSchema = z.enum(["open", "acknowledged"]);
 
 export function alertStatus(alert: Pick<AlertRow, "acknowledged_at">) {
   return alert.acknowledged_at === null ? "open" : "acknowledged";
+}
+
+/** Newest first. The alerts of one batch share their time: the most severe goes above the others. */
+export function newestFirst(alerts: readonly AlertRow[]): AlertRow[] {
+  return [...alerts].sort(
+    (a, b) =>
+      Date.parse(b.created_at) - Date.parse(a.created_at) ||
+      // The text decides below the millisecond.
+      (a.created_at === b.created_at ? 0 : a.created_at < b.created_at ? 1 : -1) ||
+      severities.indexOf(a.severity) - severities.indexOf(b.severity),
+  );
 }
 
 /** Keeps the valid rows: one malformed row must not hide all the others. */
