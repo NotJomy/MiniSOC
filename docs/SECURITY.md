@@ -40,7 +40,7 @@ Walked through in M6.5 (2026-12-24). Attacks are automated in `tests/integration
 | Encrypted transport | only `wss://`, enforced by the CSP |
 | Cross-site hijacking (CSWSH) | the socket is authenticated with a JWT in its messages, not with cookies: another site has nothing to ride on |
 | Authorization per message | RLS is evaluated for every row and subscriber |
-| Silent leaks | without a session, a listener was told when rows were inserted, though not which. Fixed by migration `20261224000002`: in the test project, pending in production. Safe only while the publication sends inserts alone: Realtime does not apply RLS to deletes, and `id` is readable without a session |
+| Silent leaks | without a session, a listener was told when rows were inserted, though not which. Fixed by migration `20261224000002` and verified in production. Safe only while the publication sends inserts alone: Realtime does not apply RLS to deletes, and `id` is readable without a session |
 | Input validation | clients send no data over it; rows received are validated with Zod |
 | Flooding | server quotas on inserts, batched rendering, 200 connections (plan limit) |
 

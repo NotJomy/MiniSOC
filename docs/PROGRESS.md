@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M6 — in progress, M6.1 to M6.4 done (public demo: https://minisoc.vercel.app)
+## Current: M6 done (public demo: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -54,7 +54,8 @@ M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6
 - M6.3 scenarios `full_attack` (scan, brute force, access: exactly one alert per rule) and `distributed` (one IP per attempt: no alert, shows a known limit), with a note on what to expect and on the silence after an alert. The API takes only the scenario name; the server decides the events. 149 unit + 71 integration + 38 agent tests pass; checked in headless Chrome (desktop and mobile), 0 CSP issues. `/code-review`: 2 findings fixed. No migrations.
 - M6.4 Turnstile CAPTCHA on demo sessions and login (optional, by site key) and a Vercel Firewall rate limit. 159 unit + 71 integration + 38 agent tests pass, plus 2 opt-in tests of what Supabase enforces (anonymous, magic link and password sign-ins need a token; refresh and the admin API do not). `/code-review`: 2 findings fixed (demo session replacing a private one, hidden tab blocking the others); the fixes have not had a review of their own (M6.5).
 - M6.4 verified on the public URL (2026-12-24): sign-in without a token or with a fake one refused (`captcha_failed`); the firewall answers 429 from request 121 on all of `/api/`, pages keep working, and it recovers within a minute. Checked by hand by the owner in a private window: demo, simulation and magic link.
-- M6.5 (in progress) offensive tests against the test project (`tests/integration/offensive.test.ts`), OWASP walk-through in docs/SECURITY.md, and migrations `20261224000002` to `20261224000004`, applied in the test project only. Found and fixed: Realtime told subscribers without a session that a row had been inserted; the demo cleanup could take seconds with a stale cached plan and hold the connections of everybody else (docs/DATABASE.md); late rows after a sign-out; a tab waiting for the CAPTCHA although another one had signed in. `/security-review`: no findings. `/code-review`: 5 findings; fixed a page that claimed to be live before subscribing, missing attacks without a session and two inaccurate claims in docs/SECURITY.md; rate limits at a window change recorded there as a known limit.
+- M6.5 offensive tests against the test project (`tests/integration/offensive.test.ts`), OWASP walk-through in docs/SECURITY.md, and migrations `20261224000002` to `20261224000004`. Found and fixed: Realtime told subscribers without a session that a row had been inserted; the demo cleanup could take seconds with a stale cached plan and hold the connections of everybody else (docs/DATABASE.md); late rows after a sign-out; a tab waiting for the CAPTCHA although another one had signed in. `/security-review`: no findings. `/code-review`: 5 findings; fixed a page that claimed to be live before subscribing, missing attacks without a session and two inaccurate claims in docs/SECURITY.md; rate limits at a window change recorded there as a known limit. 161 unit + 79 integration + 38 agent tests pass.
+- M6.5 deployed and verified on the public URL (2026-12-24): with the public key alone, 0 rows and count 0 on events and alerts, other columns and internal functions refused (42501), and a listener without a session heard nothing while the owner ran a simulation. Checked by hand by the owner: live events, the 3 alerts, and returning to Live Events from Overview.
 
 ## Decisions
 - M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
@@ -71,4 +72,4 @@ M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M6.5 — apply migrations `20261224000002` to `20261224000004` in production and verify the public URL.
+M6b — open/acknowledged alerts (plan approved 2026-12-24), then M7.

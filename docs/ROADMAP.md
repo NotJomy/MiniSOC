@@ -11,6 +11,7 @@ Each milestone ends in a working, stable state and **requires explicit approval*
 | **M4** | Python agent + Agents page | Agent with retries and stable `event_id`; heartbeat; online/stale; revocation effective |
 | **M5** | Overview + history | Recharts charts, filters, cursor pagination, indexes checked with `EXPLAIN` |
 | **M6** | Demo scenarios + hardening | Per-session isolated scenarios, quotas, TTL cleanup; `/security-review`; offensive tests on own deployment only; threat model closed |
+| **M6b** | Open/acknowledged alerts (MVP scope left out of M3) | Owner can acknowledge and reopen own alerts, nobody else's; no other field writable; filter by status in History |
 | **M7** | Portfolio polish | README with screenshots/architecture; Playwright E2E for critical flows; final PROGRESS |
 
 ## WebSocket labs (parallel track, never blocks milestones)
