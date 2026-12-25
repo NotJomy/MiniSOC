@@ -60,6 +60,9 @@ M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6
 M6b (open/acknowledged alerts): migration `20261225000000_alert_status` (`acknowledged_at`, changed only by `set_alert_acknowledged`), Status column with Acknowledge/Reopen, status filter in History. 163 unit + 81 integration + 38 agent tests pass; checked in headless Chrome against a fictitious backend. Acknowledging does not change detection, and other open tabs see it when they read the data again (Realtime still sends inserts only).
 - `/security-review`: no findings. `/code-review`: 2 findings fixed (an older read undoing the change on screen, unit-tested only; an alert already deleted by the cleanup), 1 recorded as a known limit in docs/SECURITY.md. The fixes have not had a review of their own.
 
+M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual redesign (mockup first), M7.3 README, M7.4 closing (docs, MIT license, GitHub Actions for lint, types, unit tests and build).
+- M7.1 Playwright against the test project (`npm run test:e2e`): the demo from attack to acknowledged alert, over two tabs and with a second visitor; sign-out in another tab, hidden pages included; history. They found the alerts table widening the page at 1280 px (M6b), fixed.
+
 ## Decisions
 - M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
 - Monolithic Next.js at repo root (no `client/`/`server/`).
@@ -75,4 +78,4 @@ M6b (open/acknowledged alerts): migration `20261225000000_alert_status` (`acknow
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M7 — portfolio polish (plan needs owner approval).
+M7.2 — mockup of the redesign, for the owner to approve.

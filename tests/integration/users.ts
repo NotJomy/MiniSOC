@@ -26,7 +26,8 @@ export async function anonymousUser(): Promise<TestUser> {
   return { c, id: data.user.id };
 }
 
-async function createMember() {
+/** Account with a password. */
+export async function createMember() {
   const email = `test-${randomUUID()}@example.com`; // reserved domain; no email is sent
   const password = randomBytes(24).toString("hex");
   const { data, error } = await serviceClient().auth.admin.createUser({

@@ -38,6 +38,8 @@ Integration tests create and delete users and rows, so they use a second Supabas
 
 Tests read only that file, not `.env.local` or the shell. Without it the integration tests are skipped with a warning; a partial file or the production host stops the run. Apply every new migration to the test project first, then to production.
 
+`npm run test:e2e` (Playwright, needs Chrome) builds the site with the same variables and drives it in a browser. It replaces the local `.next`, so run `npm run build` again before `npm run start`.
+
 ## Free-plan limits (checked 2026-12-19 against official pages)
 | Service | Limit | Source |
 |---|---|---|
