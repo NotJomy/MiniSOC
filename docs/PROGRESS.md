@@ -62,6 +62,7 @@ M6b (open/acknowledged alerts): migration `20261225000000_alert_status` (`acknow
 
 M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual redesign (mockup first), M7.3 README, M7.4 closing (docs, MIT license, GitHub Actions for lint, types, unit tests and build).
 - M7.1 Playwright against the test project (`npm run test:e2e`): the demo from attack to acknowledged alert, over two tabs and with a second visitor; sign-out in another tab, hidden pages included; history. They found the alerts table widening the page at 1280 px (M6b), fixed.
+- M7.2 redesign, plan approved 2026-12-24 (a: base style, b: attack data, c: Overview, d: other pages, e: verification). M7.2a done: one dark theme, Atkinson Hyperlegible, new severity colors checked for contrast and color blindness, visible keyboard focus, new side navigation.
 
 ## Decisions
 - M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
@@ -71,11 +72,11 @@ M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual red
 - Skills: none now; `supabase-rls` at M1, `websocket-lab` with labs. Subagents: none (`/security-review` covers it).
 - Realtime via `postgres_changes` (RLS-aware).
 - Git: small single-feature commits/pushes. Branch renamed `master` → `main`.
-- UI: square corners by default; rounded allowed on a few deliberate components (goal: avoid a generic look).
+- UI: no fixed visual rules (2026-12-24); the square-corner rule was dropped for the M7.2 redesign. Product constraints are in PRODUCT.md.
 
 ## Pending / open
 - Watch: on 2026-12-24 the integration test "parallel identical requests store exactly one row" (`ingest-db`) hit its 5 s timeout once in three full runs. Cause unknown; not reproduced in 2,470 parallel requests, alone and under load. If it happens again, export the Postgres logs of that minute before re-running, and do not raise the timeout.
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M7.2 — mockup of the redesign, for the owner to approve.
+M7.2b — data of the attack for the Overview (no interface yet).
