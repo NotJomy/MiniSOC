@@ -33,7 +33,7 @@ Since `20261219000000_demo_limits`: demo messages ≤256 chars, metadata ≤512 
 ## Implemented (M3, migrations `20261221000000_detection` + `20261221000001_detection_sliding_window` + `20261221000002_detection_clusters` + `20261221000003_detection_linear`)
 | Object | Purpose | Access |
 |---|---|---|
-| `alerts` | immutable detections; `event_count` is the count when the alert was raised | `SELECT` own rows; `service_role` `SELECT`; no client writes; published to Realtime |
+| `alerts` | detections, immutable except `acknowledged_at` (null: open), which only `set_alert_acknowledged` changes; `event_count` is the count when the alert was raised | `SELECT` own rows; `service_role` `SELECT`; no client writes; published to Realtime |
 | `detect_events(uuid[])` | evaluates the rules for newly inserted events; called by `ingest_events` and `insert_demo_events` | internal, no role may execute it |
 
 | Rule | Condition (same owner and `src_ip`, by event `ts`) | Severity |

@@ -55,6 +55,7 @@ No secrets in diff · RLS on new tables + test · Zod on new inputs · no raw HT
 - Ingest does one indexed DB lookup per request before any rate limit applies, so a flood of requests with random (well-formed) tokens costs one query each. The Vercel Firewall caps it at 120 requests a minute per IP and region, so a distributed flood still gets through.
 - Replay protection is the ±5 min `X-MiniSOC-Timestamp` window plus `event_id` idempotency; the header is not signed, so a captured request can be replayed inside the window (it only re-sends events that deduplicate). Per-request HMAC is optional later.
 - Rate limits use fixed windows taken from the start of the transaction: requests in flight when a window changes can set the counter back, so a burst at that instant gets some calls more than the limit. The row caps still apply.
+- `set_alert_acknowledged` has no call limit: a visitor can keep rewriting the status of their own alerts. A counter would not help, because counting a call is a write too; only the size of the row and the CAPTCHA bound the cost.
 - Detection groups by source IP: distributed attacks (many IPs) and attacks slower than the thresholds are not detected; events without `src_ip` are ignored.
 - An account behind an already alerted IP that logs in without previous failures (password guessed at the first try) gets no alert of its own.
 - Events re-sent under a new agent token count twice in detection (idempotency is per agent); use `agent-token rotate`, which keeps the agent id, instead of creating a new agent.

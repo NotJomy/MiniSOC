@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M6 done (public demo: https://minisoc.vercel.app)
+## Current: M6 and M6b done (public demo: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -57,6 +57,9 @@ M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6
 - M6.5 offensive tests against the test project (`tests/integration/offensive.test.ts`), OWASP walk-through in docs/SECURITY.md, and migrations `20261224000002` to `20261224000004`. Found and fixed: Realtime told subscribers without a session that a row had been inserted; the demo cleanup could take seconds with a stale cached plan and hold the connections of everybody else (docs/DATABASE.md); late rows after a sign-out; a tab waiting for the CAPTCHA although another one had signed in. `/security-review`: no findings. `/code-review`: 5 findings; fixed a page that claimed to be live before subscribing, missing attacks without a session and two inaccurate claims in docs/SECURITY.md; rate limits at a window change recorded there as a known limit. 161 unit + 79 integration + 38 agent tests pass.
 - M6.5 deployed and verified on the public URL (2026-12-24): with the public key alone, 0 rows and count 0 on events and alerts, other columns and internal functions refused (42501), and a listener without a session heard nothing while the owner ran a simulation. Checked by hand by the owner: live events, the 3 alerts, and returning to Live Events from Overview.
 
+M6b (open/acknowledged alerts): migration `20261225000000_alert_status` (`acknowledged_at`, changed only by `set_alert_acknowledged`), Status column with Acknowledge/Reopen, status filter in History. 163 unit + 81 integration + 38 agent tests pass; checked in headless Chrome against a fictitious backend. Acknowledging does not change detection, and other open tabs see it when they read the data again (Realtime still sends inserts only).
+- `/security-review`: no findings. `/code-review`: 2 findings fixed (an older read undoing the change on screen, unit-tested only; an alert already deleted by the cleanup), 1 recorded as a known limit in docs/SECURITY.md. The fixes have not had a review of their own.
+
 ## Decisions
 - M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
 - Monolithic Next.js at repo root (no `client/`/`server/`).
@@ -72,4 +75,4 @@ M6 (demo scenarios + hardening), plan approved 2026-12-24: M6.1 test project, M6
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M6b — open/acknowledged alerts (plan approved 2026-12-24), then M7.
+M7 — portfolio polish (plan needs owner approval).
