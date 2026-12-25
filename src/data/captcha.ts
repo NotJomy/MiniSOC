@@ -39,12 +39,16 @@ function loadTurnstile(): Promise<Turnstile> {
   return loading;
 }
 
-/** Single-use token for one sign-in, or undefined when the CAPTCHA is not configured. */
-export async function getCaptchaToken(): Promise<string | undefined> {
+/**
+ * Single-use token for one sign-in, or undefined when the CAPTCHA is not configured. Aborting
+ * removes the widget and rejects.
+ */
+export async function getCaptchaToken(signal?: AbortSignal): Promise<string | undefined> {
   const sitekey = getPublicEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   if (!sitekey) return undefined;
 
   const turnstile = await loadTurnstile();
+  if (signal?.aborted) throw new Error("CAPTCHA no longer needed");
   // Stays empty unless Cloudflare wants the visitor to click.
   const box = document.createElement("div");
   box.className = "fixed right-4 bottom-4 z-50";
@@ -55,6 +59,7 @@ export async function getCaptchaToken(): Promise<string | undefined> {
   try {
     return await new Promise<string>((resolve, reject) => {
       const fail = () => reject(new Error("CAPTCHA failed"));
+      signal?.addEventListener("abort", fail, { once: true });
       timer = setTimeout(fail, TIMEOUT_MS);
       widgetId = turnstile.render(box, {
         sitekey,

@@ -13,7 +13,7 @@ function fakeElement() {
 }
 
 describe("getCaptchaToken", () => {
-  let getCaptchaToken: () => Promise<string | undefined>;
+  let getCaptchaToken: (signal?: AbortSignal) => Promise<string | undefined>;
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -64,6 +64,17 @@ describe("getCaptchaToken", () => {
     });
     await expect(getCaptchaToken()).rejects.toThrow("CAPTCHA failed");
     expect(turnstile.remove).toHaveBeenCalledWith("w1");
+  });
+
+  it("removes the widget when it is no longer needed", async () => {
+    turnstile.render.mockReturnValue("w1");
+    const controller = new AbortController();
+    const waiting = expect(getCaptchaToken(controller.signal)).rejects.toThrow("CAPTCHA failed");
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort();
+    await waiting;
+    expect(turnstile.remove).toHaveBeenCalledWith("w1");
+    await expect(getCaptchaToken(controller.signal)).rejects.toThrow("no longer needed");
   });
 
   it("can be tried again after the script could not be loaded", async () => {

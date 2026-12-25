@@ -41,6 +41,22 @@ async function getOrCreateUserId(captchaToken: string | undefined): Promise<stri
   return data.user.id;
 }
 
+/** Resolves to a token, or to the id of a user who signed in in another tab meanwhile. */
+async function captchaOrUser(): Promise<{ token?: string; userId?: string }> {
+  const controller = new AbortController();
+  const stop = onUserChange((id) => id && controller.abort());
+  try {
+    return { token: await getCaptchaToken(controller.signal) };
+  } catch (error) {
+    // Failed or no longer needed: either way, a session that exists by now is good.
+    const userId = await currentUserId();
+    if (userId) return { userId };
+    throw error;
+  } finally {
+    stop();
+  }
+}
+
 /**
  * Returns the current user id, creating an anonymous demo session if there is none.
  * Concurrent calls share one promise, and a Web Lock serializes tabs, so only one user
@@ -51,9 +67,10 @@ export function ensureSession(): Promise<string> {
     const existing = await currentUserId();
     if (existing) return existing;
     // Outside the lock: a hidden tab waiting for a click must not block the others.
-    const captchaToken = await getCaptchaToken();
-    if (!navigator.locks) return getOrCreateUserId(captchaToken);
-    return await navigator.locks.request("minisoc-session", () => getOrCreateUserId(captchaToken));
+    const { token, userId } = await captchaOrUser();
+    if (userId) return userId;
+    if (!navigator.locks) return getOrCreateUserId(token);
+    return await navigator.locks.request("minisoc-session", () => getOrCreateUserId(token));
   })().finally(() => {
     pendingSession = undefined;
   });

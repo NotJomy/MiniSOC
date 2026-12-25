@@ -14,11 +14,14 @@ vi.mock("@/lib/env", () => ({ getPublicEnv: () => ({}) }));
 const getCaptchaToken = vi.hoisted(() => vi.fn());
 vi.mock("@/data/captcha", () => ({ getCaptchaToken }));
 
+const unsubscribe = vi.fn();
 const none = (error: unknown = null) => ({ data: { session: null }, error });
 
 describe("ensureSession", () => {
   afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
+    auth.onAuthStateChange.mockReset().mockReturnValue({ data: { subscription: { unsubscribe } } });
+    unsubscribe.mockReset();
     getCaptchaToken.mockReset().mockResolvedValue("captcha-token");
     auth.getSession.mockReset();
     auth.signInAnonymously.mockReset().mockResolvedValue({ data: { user: { id: "demo" } }, error: null });
@@ -69,6 +72,26 @@ describe("ensureSession", () => {
     getCaptchaToken.mockImplementation(async () => void steps.push("captcha"));
     expect(await ensureSession()).toBe("demo");
     expect(steps).toEqual(["captcha", "lock"]);
+  });
+
+  it("stops waiting for the CAPTCHA when another tab signs in", async () => {
+    auth.getSession.mockResolvedValue(none());
+    let emit!: (event: string, session: unknown) => void;
+    auth.onAuthStateChange.mockImplementation((callback) => {
+      emit = callback;
+      return { data: { subscription: { unsubscribe } } };
+    });
+    getCaptchaToken.mockImplementation(
+      (signal: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () => reject(new Error("aborted")));
+          auth.getSession.mockResolvedValue({ data: { session: { user: { id: "other-tab" } } }, error: null });
+          emit("SIGNED_IN", { user: { id: "other-tab" } });
+        }),
+    );
+    expect(await ensureSession()).toBe("other-tab");
+    expect(auth.signInAnonymously).not.toHaveBeenCalled();
+    expect(unsubscribe).toHaveBeenCalled();
   });
 
   it("does not sign in when the CAPTCHA fails", async () => {
