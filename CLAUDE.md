@@ -32,9 +32,6 @@ Other docs (read on demand): docs/ARCHITECTURE, PROTOCOL, DATABASE, SECURITY, DE
 - Git: small, single-feature commits and pushes (one logical change each, Conventional Commits style). Commit/push only after my approval; no giant milestone commits.
 - Update docs/PROGRESS.md at the end of each milestone. Keep docs concise; each fact lives in one doc.
 
-## Frontend style
-- Square corners by default (shadcn `--radius: 0`) to avoid a generic component look. Rounded corners are allowed on a few deliberate components (e.g. status dots, an occasional badge/avatar), but not everywhere. Keep the current look.
-
 ## Language
 - Code, comments, commits, and docs in English. Explanations and concept teaching to me in Spanish.
 - When using WebSocket concepts, explain the protocol underneath (handshake, frames, close codes) rather than hiding it behind the library.
