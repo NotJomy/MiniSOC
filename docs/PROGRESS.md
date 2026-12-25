@@ -63,6 +63,7 @@ M6b (open/acknowledged alerts): migration `20261225000000_alert_status` (`acknow
 M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual redesign (mockup first), M7.3 README, M7.4 closing (docs, MIT license, GitHub Actions for lint, types, unit tests and build).
 - M7.1 Playwright against the test project (`npm run test:e2e`): the demo from attack to acknowledged alert, over two tabs and with a second visitor; sign-out in another tab, hidden pages included; history. They found the alerts table widening the page at 1280 px (M6b), fixed.
 - M7.2 redesign, plan approved 2026-12-24 (a: base style, b: attack data, c: Overview, d: other pages, e: verification). M7.2a done: one dark theme, Atkinson Hyperlegible, new severity colors checked for contrast and color blindness, visible keyboard focus, new side navigation.
+- M7.2b data of the attack (`src/lib/attack.ts`, no interface yet): alerts of one address up to 5 minutes apart are one attack; it includes events that arrived while the rules were silent, and claims an intrusion only into an account that was being guessed. No migrations. 179 unit + 84 integration + 3 E2E tests pass.
 
 ## Decisions
 - M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
@@ -79,4 +80,4 @@ M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual red
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M7.2b — data of the attack for the Overview (no interface yet).
+M7.2c — the new Overview.
