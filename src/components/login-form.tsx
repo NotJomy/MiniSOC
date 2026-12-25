@@ -39,7 +39,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={submit} className="flex max-w-sm flex-col gap-3">
-      <label htmlFor="email" className="text-sm font-medium">
+      <label htmlFor="email" className="font-semibold">
         Email
       </label>
       <input
@@ -49,15 +49,15 @@ export function LoginForm() {
         autoComplete="email"
         maxLength={254}
         required
-        className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm"
+        className="h-11 rounded-lg border border-input bg-background px-3 text-base"
       />
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button type="submit" className="h-11 text-base" disabled={pending}>
         {pending ? "Sending…" : "Send sign-in link"}
       </Button>
       {message ? (
         <p
           role={message.error ? "alert" : "status"}
-          className={message.error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
+          className={message.error ? "text-destructive" : "text-muted-foreground"}
         >
           {message.text}
         </p>

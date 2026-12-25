@@ -8,15 +8,15 @@ export function ViewTabs({ path, history }: { path: "/events" | "/alerts"; histo
     { label: "History", href: `${path}?view=history`, active: history },
   ];
   return (
-    <nav aria-label="View" className="mb-4 flex border-b">
+    <nav aria-label="View" className="mb-5 flex border-b">
       {tabs.map(({ label, href, active }) => (
         <Link
           key={label}
           href={href}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "-mb-px border-b-2 px-3 py-2 text-sm hover:bg-accent",
-            active ? "border-foreground font-medium" : "border-transparent text-muted-foreground",
+            "-mb-px border-b-2 flex min-h-11 items-center px-3 hover:text-foreground md:min-h-10",
+            active ? "border-foreground font-semibold" : "border-transparent text-muted-foreground",
           )}
         >
           {label}

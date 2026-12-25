@@ -36,20 +36,20 @@ export function FilterForm({ path, schema, invalidMessage, children }: FilterFor
     <form
       onSubmit={submit}
       onReset={() => setInvalid(false)}
-      className="mb-4 flex flex-wrap items-end gap-3"
+      className="mb-5 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap"
     >
       {children}
-      <Button type="submit">Apply</Button>
+      <Button type="submit" size="lg" className="max-md:h-11">Apply</Button>
       {/* Without applied filters the link leads to the same page: discard what was typed too. */}
       <Link
         href={`${path}?view=history`}
         onClick={(event) => event.currentTarget.closest("form")?.reset()}
-        className={buttonVariants({ variant: "ghost" })}
+        className={buttonVariants({ variant: "ghost", size: "lg", className: "max-md:h-11" })}
       >
         Clear
       </Link>
       {invalid ? (
-        <p role="alert" className="w-full text-sm text-destructive">
+        <p role="alert" className="w-full text-destructive max-sm:col-span-2">
           {invalidMessage}
         </p>
       ) : null}
