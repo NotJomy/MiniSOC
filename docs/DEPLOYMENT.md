@@ -44,7 +44,7 @@ Tests read only that file, not `.env.local` or the shell. Without it the integra
 | Service | Limit | Source |
 |---|---|---|
 | Vercel Hobby | functions 300 s default and max; crons once per day at most | vercel.com/docs/functions/limitations, /docs/cron-jobs/usage-and-pricing |
-| Vercel Hobby | non-commercial personal use only (seen in search results of the fair-use guidelines on 2026-12-18; a direct fetch did not find the sentence — confirm) | vercel.com/docs/limits/fair-use-guidelines |
+| Vercel Hobby | personal or non-commercial use only (Terms of Service, seen in search results on 2026-12-24). A portfolio project without income fits | vercel.com/legal/terms |
 | Supabase Free | 500 MB DB per project; 5 GB egress; 50,000 MAU; project paused after 1 week of inactivity | supabase.com/pricing |
 | Supabase Realtime | 200 concurrent connections; 100 messages/s; 2 M messages/month | supabase.com/pricing, /docs/guides/realtime/limits |
 | Supabase Auth | anonymous sign-ins limited to 30/hour per IP (configurable) | supabase.com/docs/guides/auth/auth-anonymous |
@@ -53,5 +53,6 @@ Tests read only that file, not `.env.local` or the shell. Without it the integra
 Created locally, never over HTTP: `npm run agent-token -- create --owner <user-uuid> --name <name>` (loads `.env.local`; the token is printed once). In PowerShell use `npm.cmd` instead of `npm`, which drops the `--` and with it the flags. `rotate <agent-id>` issues a new token for the same agent and invalidates the old one at once. `revoke <agent-id>` takes effect on the next request. The CLI needs the same service-role key and is not deployed.
 
 ## Operations
-- Supabase pauses a free project with too little database activity in a week, and warns by email about a week before ([docs](https://supabase.com/docs/guides/platform/free-project-pausing), checked 2026-12-24). A few requests a day usually avoid it, without guarantee. The demo is down while paused: restore it from the dashboard. Keep-alive is manual for now.
+- Supabase pauses a free project with too little database activity in a week, and warns by email about a week before ([docs](https://supabase.com/docs/guides/platform/free-project-pausing), checked 2026-12-24). A few requests a day usually avoid it, without guarantee. The demo is down while paused: restore it from the dashboard. `.github/workflows/demo-health.yml` asks the site and its database every four hours, without any key, and fails when one of them does not answer (GitHub then emails the owner). GitHub turns scheduled workflows off after 60 days without activity in the repository: enable it again in the Actions tab.
+- CI (`.github/workflows/ci.yml`) runs lint, types, unit tests, build and the agent tests. It has no secrets, so the integration and browser tests only run locally.
 - Anonymous users accumulate and are deleted by a daily job once idle (docs/DATABASE.md, Retention).

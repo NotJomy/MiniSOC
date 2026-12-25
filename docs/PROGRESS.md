@@ -1,6 +1,6 @@
 # Progress
 
-## Current: M6 and M6b done (public demo: https://minisoc.vercel.app)
+## Current: M7, the last milestone (public demo: https://minisoc.vercel.app)
 Done (M0):
 - Repo inspected; empty `client/` and `server/` removed; `PORJECT.md` renamed to `PROJECT.md`.
 - Created CLAUDE.md, `.claude/settings.json`, `.gitignore`, README.md and docs/*.
@@ -69,6 +69,7 @@ M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual red
 - M7.2e verification: `/security-review`: no findings. `/code-review` of the whole redesign: 10 findings fixed, among them an intrusion claimed because of a typo after the sign-in, an open critical alert pushed off the Overview by 50 newer ones, stored events reported as deleted, a quota alert that did not name its agent, and visitors with older events sent back to the first-visit page. The fixes have not had a review of their own. The attack query needs no new index (docs/DATABASE.md). DESIGN.md added. 196 unit + 85 integration + 6 E2E tests pass (integration: full run before the fixes, `attack.test.ts` again after them). Not checked with a real screen reader.
 - M7.2 deployed and verified on the public URL (2026-12-24): pages 200, security headers present, missing sessions and tokens 401, cross-origin simulation 403. Checked by hand by the owner: full attack with its 3 alerts, acknowledging, distributed attack, and the private account in Overview and Agents.
 - M7.3 README rewritten (demo first, diagram, rules, five decisions with their evidence, known limits), with three screenshots of simulated data in `docs/images/`. Its steps were followed in a clean clone: install, unit tests and dev server work; the Supabase step was not repeated from zero. PRODUCT.md published, because DESIGN.md refers to it.
+- M7.4 MIT license; CI on GitHub Actions without secrets (lint, types, unit tests, build, agent tests); a check of the public demo and its database every four hours, which also counts as activity for Supabase; description and topics of the repository. Every step of the web job and the health check pass locally. No secret-scanning hook: GitHub already scans the repository and blocks pushes with known secrets.
 
 ## Decisions
 - M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
@@ -82,7 +83,8 @@ M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual red
 
 ## Pending / open
 - Watch: on 2026-12-24 the integration test "parallel identical requests store exactly one row" (`ingest-db`) hit its 5 s timeout once in three full runs. Cause unknown; not reproduced in 2,470 parallel requests, alone and under load. If it happens again, export the Postgres logs of that minute before re-running, and do not raise the timeout.
-- Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
+- Not checked with a real screen reader. The fixes of the M7.2e review have not had a review of their own.
+- Live alerts raised at the same instant are not ordered by severity: the critical one can appear below the others.
 
 ## Next
-M7.4 — closing: docs, MIT license, GitHub Actions (lint, types, unit tests, build). To decide: a daily request that keeps Supabase from pausing the demo (docs/DEPLOYMENT.md, Operations), and the description and topics of the GitHub repository.
+All milestones done. Optional: the WebSocket labs (docs/ROADMAP.md).

@@ -42,6 +42,6 @@ Token: `msoc_` + 43 base64url chars, created with `npm run agent-token` (shown o
 - Dashboard subscribes with the user's JWT to `postgres_changes` INSERT on `events` and `alerts`; RLS filters per user.
 - One channel per page; UI throttles rendering and caps the in-memory list.
 
-## Demo simulator (M1)
+## Demo simulator
 `POST /api/demo/simulate` — cookie session (anonymous), same-origin `Origin` required. Body (strict): `{ "scenario": "normal" | "brute_force" | "port_scan" | "full_attack" | "distributed" }`; the server decides the events. `full_attack` raises one alert per detection rule; `distributed` raises none on purpose (one source IP per attempt).
 Responses: 200 · 400 invalid · 401 no session · 403 origin / non-anonymous user · 413 body too large · 429 quota (`Retry-After`) · 500.

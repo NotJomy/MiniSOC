@@ -30,4 +30,4 @@ Dashboard ◄──WSS Supabase Realtime (postgres_changes, RLS-filtered)──�
 12. **Audit.** Append-only `audit_log` (agent create/revoke, auth events); no UPDATE/DELETE for app roles.
 
 ## Free-tier fit
-Limits must be verified against official docs at M1 and recorded with date in DEPLOYMENT.md. Known concerns: Supabase project pausing after inactivity, Realtime connection/message caps, anonymous users counted as MAU, Vercel Hobby non-commercial terms and function timeouts.
+Limits, with the date they were checked, are in DEPLOYMENT.md. Known concerns: Supabase project pausing after inactivity, Realtime connection/message caps, anonymous users counted as MAU, Vercel Hobby non-commercial terms and function timeouts.
