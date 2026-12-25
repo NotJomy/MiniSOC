@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { fetchOverview } from "@/data/overview";
 import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/browser";
 import { OVERVIEW_POLL_MS, type Overview, type OverviewRange } from "@/lib/overview";
@@ -25,7 +25,9 @@ export function useOverview(range: OverviewRange) {
   // notice a sign-out. Drop the numbers when hidden, so they cannot reappear for another user.
   useLayoutEffect(() => () => setState(initial), []);
 
-  useEffect(() => {
+  // A layout effect, so that hiding the page cancels this in the same step that drops the state: an
+  // answer arriving in between would put it back.
+  useLayoutEffect(() => {
     let cancelled = false;
     let loading = false;
     let again = false;

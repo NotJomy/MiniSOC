@@ -1,7 +1,7 @@
 "use client";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { ConnectionStatus, InsertHandlers } from "@/data/realtime";
 import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/browser";
 import { mergeRows } from "@/lib/events";
@@ -32,10 +32,19 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
   const [generation, setGeneration] = useState(0);
 
   // Next keeps the pages you leave hidden with their state, but without effects: nobody would
-  // notice a sign-out. Drop the rows when hidden, so they cannot reappear for another user.
-  useLayoutEffect(() => () => setRows([]), []);
+  // notice a sign-out. Drop the rows when hidden, so they cannot reappear for another user, and the
+  // status, which would claim to be live before there is a new subscription.
+  useLayoutEffect(
+    () => () => {
+      setRows([]);
+      setStatus("connecting");
+    },
+    [],
+  );
 
-  useEffect(() => {
+  // A layout effect, so that hiding the page cancels this in the same step that drops the state: an
+  // answer arriving in between would put it back.
+  useLayoutEffect(() => {
     let cancelled = false;
     let stopWatching: (() => void) | undefined;
     let unsubscribe: (() => void) | undefined;
@@ -43,13 +52,16 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
 
-    // Batch bursts into one render.
+    // Batch bursts into one render. The channel closes asynchronously, so rows and status changes
+    // may still arrive after this was cancelled.
     const push = (incoming: T[]) => {
+      if (cancelled) return;
       buffer.push(...incoming);
       timer ??= setTimeout(() => {
         const batch = buffer;
         buffer = [];
         timer = undefined;
+        if (cancelled) return;
         setRows((current) => mergeRows(current, batch, source.time, source.limit));
       }, FLUSH_MS);
     };
@@ -69,7 +81,7 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
       });
       const backfill = () =>
         source.fetch(client).then(
-          (fetched) => !cancelled && push(fetched),
+          push,
           () => !cancelled && setStatus("error"),
         );
 
@@ -78,7 +90,7 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
       const stop = await source.subscribe(client, userId, {
         onInsert: (row) => push([row]),
         onReady: () => void backfill(),
-        onStatus: setStatus,
+        onStatus: (next) => !cancelled && setStatus(next),
       });
       if (cancelled) stop();
       else unsubscribe = stop;

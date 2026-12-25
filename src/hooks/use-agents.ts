@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { AGENTS_POLL_MS, agentsResponseSchema, type AgentView } from "@/lib/agents";
 
 export type AgentsState = {
@@ -24,7 +24,9 @@ export function useAgents(): AgentsState {
   // notice a sign-out. Drop the agents when hidden, so they cannot reappear for another user.
   useLayoutEffect(() => () => setState({ agents: undefined, failed: false }), []);
 
-  useEffect(() => {
+  // A layout effect, so that hiding the page cancels this in the same step that drops the state: an
+  // answer arriving in between would put it back.
+  useLayoutEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let loading = false;

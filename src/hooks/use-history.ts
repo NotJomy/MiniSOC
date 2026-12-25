@@ -1,7 +1,7 @@
 "use client";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/browser";
 import type { Cursor, Page } from "@/lib/history";
 
@@ -34,7 +34,9 @@ export function useHistory<T>(fetchPage: FetchPage<T>) {
   // notice a sign-out. Drop the rows when hidden, so they cannot reappear for another user.
   useLayoutEffect(() => () => setState({ ...initial, rows: [] }), []);
 
-  useEffect(() => {
+  // A layout effect, so that hiding the page cancels this in the same step that drops the state: an
+  // answer arriving in between would put it back.
+  useLayoutEffect(() => {
     const nowMs = Date.now();
     let cancelled = false;
     let loading = false;
