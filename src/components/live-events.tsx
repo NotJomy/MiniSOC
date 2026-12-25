@@ -1,8 +1,8 @@
 "use client";
 
-import { ConnectionStatusLine } from "@/components/connection-status";
 import { EventsTable } from "@/components/events-table";
-import { SimulateControls } from "@/components/simulate-controls";
+import { emptyText } from "@/components/connection-status";
+import { LiveToolbar } from "@/components/live-toolbar";
 import { fetchRecentEvents, subscribeToEvents } from "@/data/events";
 import { useLiveRows, type LiveSource } from "@/hooks/use-live-rows";
 import { MAX_LIVE_EVENTS, type EventRow } from "@/lib/events";
@@ -19,9 +19,8 @@ export function LiveEvents() {
 
   return (
     <section>
-      <SimulateControls />
-      <ConnectionStatusLine status={status} summary={`${rows.length} events`} />
-      <EventsTable events={rows} />
+      <LiveToolbar status={status} summary={`${rows.length} events`} />
+      <EventsTable events={rows} empty={emptyText(status, "events")} />
     </section>
   );
 }

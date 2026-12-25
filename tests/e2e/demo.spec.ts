@@ -12,8 +12,9 @@ test("a visitor simulates an attack, sees it live and acknowledges an alert", as
   await alerts.goto("/alerts");
   await expect(alerts.getByRole("status").filter({ hasText: /Live\s*· 0 alerts/ })).toBeVisible();
 
-  await page.getByRole("button", { name: "Full attack" }).click();
-  await expect(page.getByText("expect 3 alerts")).toBeVisible();
+  await page.getByRole("button", { name: "Run an attack" }).click();
+  await page.getByRole("menuitem", { name: /^Full attack/ }).click();
+  await expect(page.getByText("Full attack sent. Scan, failed logins, then access. Raises 3 alerts.")).toBeVisible();
   await expect.poll(() => rows(page).count()).toBeGreaterThan(5);
   await expect(rows(alerts)).toHaveCount(3);
 

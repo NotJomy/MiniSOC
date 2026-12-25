@@ -112,7 +112,7 @@ export function OverviewPanel() {
           <span className="font-mono">{formatTime(data.readAt)}</span>
           {failed ? "" : `, every ${OVERVIEW_POLL_MS / 1000} seconds`}
         </p>
-        {demo ? <SimulateMenu pending={pending} onRun={simulate} /> : null}
+        {demo ? <SimulateMenu label="Run another attack" pending={pending} onRun={simulate} /> : null}
       </div>
       {simulation}
       {problem}

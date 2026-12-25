@@ -8,9 +8,15 @@ const statusLabel: Record<LiveStatus, string> = {
   error: "Unavailable",
 };
 
+/** An empty table means "none" only once the rows were read. */
+export function emptyText(status: LiveStatus, noun: string): string {
+  if (status === "live") return `No ${noun} yet.`;
+  return status === "error" ? `Could not load the ${noun}.` : "Loading…";
+}
+
 export function ConnectionStatusLine({ status, summary }: { status: LiveStatus; summary: string }) {
   return (
-    <p className="mb-3 flex items-center gap-2 text-sm" role="status">
+    <p className="flex items-center gap-2" role="status">
       {/* Filled when live, outline while connecting. */}
       <span
         className={cn(

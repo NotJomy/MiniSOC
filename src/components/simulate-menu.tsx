@@ -4,31 +4,43 @@ import { Menu } from "@base-ui/react/menu";
 import { Button } from "@/components/ui/button";
 import type { ScenarioId } from "@/lib/simulate";
 
-export type Scenario = { id: ScenarioId; label: string; description: string; quiet: string };
+export type Scenario = {
+  id: ScenarioId;
+  label: string;
+  description: string;
+  /** Explains a run that raised no alert. */
+  quiet: string;
+  /** What to expect when it is run again soon. */
+  repeat?: string;
+};
 
 // After an alert, a rule stays silent for its source for one window (docs/DATABASE.md).
 const silence =
   "The events were added, but the rules stay silent for a few minutes after an alert from the same address.";
 
-/** `quiet` explains a run that raised no alert. */
+const repeat = " Repeated within a few minutes, it adds events but few or no new alerts.";
+
 export const scenarios: readonly Scenario[] = [
   {
     id: "full_attack",
     label: "Full attack",
     description: "Scan, failed logins, then access. Raises 3 alerts.",
     quiet: silence,
+    repeat,
   },
   {
     id: "brute_force",
     label: "Brute-force login",
     description: "Guesses one password until it works. Raises 2 alerts.",
     quiet: silence,
+    repeat,
   },
   {
     id: "port_scan",
     label: "Port scan",
     description: "Knocks on 15 ports. Raises 1 alert.",
     quiet: silence,
+    repeat,
   },
   {
     id: "distributed",
@@ -45,13 +57,13 @@ export const scenarios: readonly Scenario[] = [
   },
 ];
 
-type SimulateMenuProps = { pending: boolean; onRun: (scenario: Scenario) => void };
+type SimulateMenuProps = { label: string; pending: boolean; onRun: (scenario: Scenario) => void };
 
-export function SimulateMenu({ pending, onRun }: SimulateMenuProps) {
+export function SimulateMenu({ label, pending, onRun }: SimulateMenuProps) {
   return (
     <Menu.Root>
       <Menu.Trigger disabled={pending} render={<Button variant="outline" size="lg" />}>
-        {pending ? "Running…" : "Run another attack"}
+        {pending ? "Running…" : label}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner align="end" sideOffset={8} className="z-20">
