@@ -53,5 +53,5 @@ Tests read only that file, not `.env.local` or the shell. Without it the integra
 Created locally, never over HTTP: `npm run agent-token -- create --owner <user-uuid> --name <name>` (loads `.env.local`; the token is printed once). In PowerShell use `npm.cmd` instead of `npm`, which drops the `--` and with it the flags. `rotate <agent-id>` issues a new token for the same agent and invalidates the old one at once. `revoke <agent-id>` takes effect on the next request. The CLI needs the same service-role key and is not deployed.
 
 ## Operations
-- Paused project: restore from the Supabase dashboard. Keep-alive is manual for now.
+- Supabase pauses a free project with too little database activity in a week, and warns by email about a week before ([docs](https://supabase.com/docs/guides/platform/free-project-pausing), checked 2026-12-24). A few requests a day usually avoid it, without guarantee. The demo is down while paused: restore it from the dashboard. Keep-alive is manual for now.
 - Anonymous users accumulate and are deleted by a daily job once idle (docs/DATABASE.md, Retention).

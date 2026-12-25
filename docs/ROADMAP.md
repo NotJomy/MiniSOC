@@ -15,7 +15,7 @@ Each milestone ends in a working, stable state and **requires explicit approval*
 | **M7** | Portfolio polish | README with screenshots/architecture; Playwright E2E for critical flows; final PROGRESS |
 
 ## WebSocket labs (parallel track, never blocks milestones)
-Tracked in `labs/websocket/`, built when the owner chooses:
+Not started. They will live in `labs/websocket/`, built when the owner chooses:
 - L1 Upgrade handshake by hand (`Sec-WebSocket-Key/Accept`)
 - L2 Frames, opcodes, masking over raw TCP (Node `net`)
 - L3 Ping/pong and close codes

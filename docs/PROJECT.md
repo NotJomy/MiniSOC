@@ -17,7 +17,7 @@ Lightweight real-time security monitoring platform. Learning + portfolio project
 The demo never touches real agents or private data.
 
 ## MVP scope
-**In:** authenticated HTTPS event ingestion (validate + normalize), storage, real-time Live Events (Supabase Realtime), 4–5 deterministic detection rules, alerts (open/acknowledged), agent status (heartbeat), historical queries, demo scenarios, 4-section dashboard (Overview, Live Events, Alerts, Agents), agent credential management.
+**In:** authenticated HTTPS event ingestion (validate + normalize), storage, real-time Live Events (Supabase Realtime), 3 deterministic detection rules, alerts (open/acknowledged), agent status (heartbeat), historical queries, demo scenarios, 4-section dashboard (Overview, Events, Alerts, Agents), agent credential management.
 
 **Out:** AI, multi-agent systems in the product, incident management, SIEM-grade correlation, user-editable rules, multi-tenancy/orgs, exports, external notifications, Redis/Express/Prisma/Docker/extra services.
 
@@ -25,7 +25,7 @@ The demo never touches real agents or private data.
 See @CLAUDE.md. Rationale and constraints: ARCHITECTURE.md.
 
 ## Learning track
-`labs/websocket/` — independent exercises (not deployed): RFC 6455, Upgrade handshake, frames/opcodes, ping/pong, close codes, reconnection, connection auth, subscriptions, CSWSH, backpressure, native WS vs Supabase Realtime. Schedule in ROADMAP.md.
+`labs/websocket/` — independent exercises (not started, never deployed): RFC 6455, Upgrade handshake, frames/opcodes, ping/pong, close codes, reconnection, connection auth, subscriptions, CSWSH, backpressure, native WS vs Supabase Realtime. Schedule in ROADMAP.md.
 
 ## Minimal SOC glossary
 - **Event**: a normalized record of something that happened (login failure, firewall deny).
