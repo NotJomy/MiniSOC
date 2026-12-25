@@ -67,6 +67,8 @@ M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual red
 - M7.2c the new Overview: first visit with one main action, the attack step by step with its alerts, then everything received in the range (default now the last hour). 188 unit + 6 E2E tests pass. An E2E run uses about 8 anonymous sign-ins and an integration run 6: several runs in an hour reach the limit of Supabase (30), and the tests fail with 429.
 - M7.2d the other pages: one table for events, alerts and agents that stacks its rows when it has little width (no sideways scrolling), one menu to run attacks, one time format, larger controls on phones. 193 unit + 6 E2E tests pass; checked in headless Chrome from 390 to 1440 px, agents included.
 - M7.2e verification: `/security-review`: no findings. `/code-review` of the whole redesign: 10 findings fixed, among them an intrusion claimed because of a typo after the sign-in, an open critical alert pushed off the Overview by 50 newer ones, stored events reported as deleted, a quota alert that did not name its agent, and visitors with older events sent back to the first-visit page. The fixes have not had a review of their own. The attack query needs no new index (docs/DATABASE.md). DESIGN.md added. 196 unit + 85 integration + 6 E2E tests pass (integration: full run before the fixes, `attack.test.ts` again after them). Not checked with a real screen reader.
+- M7.2 deployed and verified on the public URL (2026-12-24): pages 200, security headers present, missing sessions and tokens 401, cross-origin simulation 403. Checked by hand by the owner: full attack with its 3 alerts, acknowledging, distributed attack, and the private account in Overview and Agents.
+- M7.3 README rewritten (demo first, diagram, rules, five decisions with their evidence, known limits), with three screenshots of simulated data in `docs/images/`. Its steps were followed in a clean clone: install, unit tests and dev server work; the Supabase step was not repeated from zero. PRODUCT.md published, because DESIGN.md refers to it.
 
 ## Decisions
 - M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
@@ -83,4 +85,4 @@ M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual red
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-Push and deploy M7.2, check it on the public URL; then M7.3 README.
+M7.4 — closing: docs, MIT license, GitHub Actions (lint, types, unit tests, build). To decide: a daily request that keeps Supabase from pausing the demo (docs/DEPLOYMENT.md, Operations), and the description and topics of the GitHub repository.
