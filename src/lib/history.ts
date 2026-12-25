@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { alertRowSchema } from "@/lib/alerts";
+import { alertRowSchema, alertStatusSchema } from "@/lib/alerts";
 import { eventRowSchema } from "@/lib/events";
 
 export const PAGE_SIZE = 50;
@@ -33,6 +33,7 @@ export const alertFiltersSchema = z
     range: rangeSchema.default(DEFAULT_RANGE),
     severity: alertRowSchema.shape.severity.optional(),
     rule: alertRowSchema.shape.rule_id.optional(),
+    status: alertStatusSchema.optional(),
   })
   .strict();
 export type AlertFilters = z.infer<typeof alertFiltersSchema>;

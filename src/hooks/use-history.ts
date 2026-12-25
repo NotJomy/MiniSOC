@@ -24,7 +24,7 @@ const initial = { rows: [], status: "loading", hasMore: false } as const;
  * Rows of the current user, one page at a time. `fetchPage` must be stable; to change the filters,
  * mount the component again with another `key`.
  */
-export function useHistory<T>(fetchPage: FetchPage<T>) {
+export function useHistory<T extends { id: string }>(fetchPage: FetchPage<T>) {
   const [state, setState] = useState<HistoryState<T>>({ ...initial, rows: [] });
   // Bumped to start again when the user changes or signs out.
   const [generation, setGeneration] = useState(0);
@@ -86,5 +86,12 @@ export function useHistory<T>(fetchPage: FetchPage<T>) {
     void loadRef.current?.();
   }, []);
 
-  return { ...state, loadMore };
+  // Only a row still shown: an answer that arrives after a sign-out must not bring it back.
+  const replaceRow = useCallback(
+    (row: T) =>
+      setState((s) => ({ ...s, rows: s.rows.map((r) => (r.id === row.id ? row : r)) })),
+    [],
+  );
+
+  return { ...state, loadMore, replaceRow };
 }

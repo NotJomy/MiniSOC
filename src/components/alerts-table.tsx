@@ -1,19 +1,22 @@
+import { AlertStatus } from "@/components/alert-status";
 import { SeverityBadge } from "@/components/severity-badge";
 import { ruleNames, type AlertRow } from "@/lib/alerts";
 
-const headings = ["Raised", "Severity", "Rule", "Source", "User", "Count at alert", "Activity"];
+const headings = ["Raised", "Severity", "Rule", "Source", "User", "Count at alert", "Activity", "Status"];
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString();
 const dateTime = (iso: string) => new Date(iso).toLocaleString();
 
 type AlertsTableProps = {
   alerts: AlertRow[];
+  /** Called with the updated alert after its status was changed. */
+  onChange: (alert: AlertRow) => void;
   /** Shows the date too, for rows that may not be from today. */
   withDate?: boolean;
   empty?: string;
 };
 
-export function AlertsTable({ alerts, withDate, empty = "No alerts yet." }: AlertsTableProps) {
+export function AlertsTable({ alerts, onChange, withDate, empty = "No alerts yet." }: AlertsTableProps) {
   const start = withDate ? dateTime : time;
   return (
     <div className="overflow-x-auto border">
@@ -48,6 +51,9 @@ export function AlertsTable({ alerts, withDate, empty = "No alerts yet." }: Aler
                 <td className="px-3 py-2 font-mono">{a.event_count}</td>
                 <td className="px-3 py-2 font-mono whitespace-nowrap">
                   {start(a.first_seen)} – {time(a.last_seen)}
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <AlertStatus alert={a} onChange={onChange} />
                 </td>
               </tr>
             ))

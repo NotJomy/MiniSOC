@@ -16,6 +16,10 @@ import { alertRowSchema, ruleNames, type AlertRow } from "@/lib/alerts";
 import { alertFiltersSchema, historyQuery, parseFilters, type AlertFilters } from "@/lib/history";
 
 const severities = alertRowSchema.shape.severity.options.map((value) => ({ value, label: value }));
+const statuses = [
+  { value: "open", label: "Open" },
+  { value: "acknowledged", label: "Acknowledged" },
+];
 const rules = Object.entries(ruleNames).map(([value, label]) => ({ value, label }));
 
 export function AlertHistory({ params }: { params: Pick<URLSearchParams, "getAll"> }) {
@@ -38,6 +42,7 @@ export function AlertHistory({ params }: { params: Pick<URLSearchParams, "getAll
           options={severities}
         />
         <FilterSelect name="rule" label="Rule" value={shown.rule} options={rules} />
+        <FilterSelect name="status" label="Status" value={shown.status} options={statuses} />
       </FilterForm>
       {filters ? <AlertResults filters={filters} /> : <InvalidFilters />}
     </section>
@@ -50,13 +55,18 @@ function AlertResults({ filters }: { filters: AlertFilters }) {
       fetchAlertPage(client, filters, cursor, nowMs);
     return fetch;
   });
-  const { rows, status, hasMore, loadMore } = useHistory(fetchPage);
+  const { rows, status, hasMore, loadMore, replaceRow } = useHistory(fetchPage);
 
   return (
     <>
       <HistoryStatus status={status} count={rows.length} hasMore={hasMore} noun="alerts" />
       {rows.length > 0 || status === "ready" ? (
-        <AlertsTable alerts={rows} withDate empty="No alerts match these filters." />
+        <AlertsTable
+          alerts={rows}
+          onChange={replaceRow}
+          withDate
+          empty="No alerts match these filters."
+        />
       ) : null}
       <LoadMore status={status} hasMore={hasMore} onClick={loadMore} />
     </>

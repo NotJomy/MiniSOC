@@ -32,6 +32,19 @@ export function mergeRows<T extends { id: string }>(
     .slice(0, limit);
 }
 
+/** A row with the moment its reading started; 0 when it shows the row as it was inserted. */
+export type ReadRow<T> = { row: T; readAt: number };
+
+/** Leaves out rows read before the user changed them here: they would undo the change on screen. */
+export function withoutStale<T extends { id: string }>(
+  incoming: readonly ReadRow<T>[],
+  changedAt: ReadonlyMap<string, number>,
+): T[] {
+  return incoming
+    .filter(({ row, readAt }) => readAt > (changedAt.get(row.id) ?? -1))
+    .map(({ row }) => row);
+}
+
 export function mergeEvents(
   current: readonly EventRow[],
   incoming: readonly EventRow[],

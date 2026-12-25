@@ -15,13 +15,13 @@ const source: LiveSource<AlertRow> = {
 };
 
 export function LiveAlerts() {
-  const { rows, status } = useLiveRows(source);
+  const { rows, status, replaceRow } = useLiveRows(source);
 
   return (
     <section>
       <SimulateControls />
       <ConnectionStatusLine status={status} summary={`${rows.length} alerts`} />
-      <AlertsTable alerts={rows} />
+      <AlertsTable alerts={rows} onChange={replaceRow} />
     </section>
   );
 }

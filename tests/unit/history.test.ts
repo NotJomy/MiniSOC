@@ -46,10 +46,11 @@ describe("alert filters", () => {
   const parseAlert = (query: string) => parseFilters(alertFiltersSchema, new URLSearchParams(query));
 
   it("accepts known rules and severities only", () => {
-    const filters = { range: "all", severity: "critical", rule: "port_scan" };
+    const filters = { range: "all", severity: "critical", rule: "port_scan", status: "open" };
     expect(parseAlert(historyQuery(filters))).toEqual(filters);
     expect(parseAlert("rule=port_scan,id.not.is.null")).toBeNull();
     expect(parseAlert("rule=__proto__")).toBeNull();
+    expect(parseAlert("status=closed")).toBeNull();
   });
 });
 

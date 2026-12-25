@@ -2,12 +2,12 @@
 // Skipped unless NEXT_PUBLIC_SUPABASE_* and SUPABASE_SERVICE_ROLE_KEY are set.
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { fetchAlertPage } from "@/data/alerts";
+import { fetchAlertPage, setAlertAcknowledged } from "@/data/alerts";
 import { fetchEventPage } from "@/data/events";
 import type { AlertRow } from "@/lib/alerts";
 import type { EventRow } from "@/lib/events";
 import { alertFiltersSchema, eventFiltersSchema, PAGE_SIZE, type Cursor } from "@/lib/history";
-import { deleteUsers, enabled, memberUser, serviceClient, type TestUser } from "./users";
+import { deleteUsers, enabled, memberUser, publicClient, serviceClient, type TestUser } from "./users";
 
 const now = Date.now();
 const second = new Date(now - 600_000).toISOString().slice(0, 19); // 10 minutes ago
@@ -160,6 +160,39 @@ describe.skipIf(!enabled)("event and alert history (real Supabase)", () => {
       const { next } = await fetchAlertPage(a.c, { range: "all" }, null, now);
       expect(next).not.toBeNull();
       expect((await fetchAlertPage(b.c, { range: "all" }, next, now)).rows).toEqual([]);
+    });
+
+    it("lets the owner acknowledge and reopen an alert, and filters by status", async () => {
+      const count = async (status: string) => (await walkAlerts(a, { status })).flat().length;
+      const [target] = (await walkAlerts(a, { severity: "critical" })).flat();
+      expect(target.acknowledged_at).toBeNull();
+
+      const at = await setAlertAcknowledged(a.c, target.id, true);
+      expect(Date.parse(at!)).toBeGreaterThan(Date.parse(target.created_at));
+      expect(await setAlertAcknowledged(a.c, target.id, true)).toBe(at); // the first time is kept
+      expect((await walkAlerts(a, { status: "acknowledged" })).flat()).toEqual([
+        { ...target, acknowledged_at: at }, // nothing else changed
+      ]);
+      expect(await count("open")).toBe(61);
+
+      expect(await setAlertAcknowledged(a.c, target.id, false)).toBeNull();
+      expect([await count("open"), await count("acknowledged")]).toEqual([62, 0]);
+    });
+
+    it("lets nobody else change an alert, nor its owner write to the table", async () => {
+      const [target] = (await walkAlerts(a, { severity: "critical" })).flat();
+      const set = (user: Pick<TestUser, "c">, args: object) => user.c.rpc("set_alert_acknowledged", args);
+      const args = { p_id: target.id, p_acknowledged: true };
+      const missing = await set(b, { ...args, p_id: randomUUID() });
+      expect(missing.error?.code).toBe("P0002");
+      expect((await set(b, args)).error).toEqual(missing.error); // does not tell that it exists
+      expect((await set({ c: publicClient() }, args)).error?.code).toBe("42501");
+      expect((await set({ c: serviceClient() }, args)).error?.code).toBe("42501");
+      expect((await set(a, { ...args, p_acknowledged: null })).error?.code).toBe("22023");
+      for (const values of [{ acknowledged_at: new Date().toISOString() }, { severity: "info" }]) {
+        expect((await a.c.from("alerts").update(values).eq("id", target.id)).error?.code).toBe("42501");
+      }
+      expect((await walkAlerts(a, { severity: "critical" })).flat()).toEqual([target]);
     });
   });
 });

@@ -19,9 +19,16 @@ export const alertRowSchema = z.object({
   first_seen: z.string(),
   last_seen: z.string(),
   user_name: z.string().max(128).nullable(),
+  acknowledged_at: z.string().nullable(),
 });
 
 export type AlertRow = z.infer<typeof alertRowSchema>;
+
+export const alertStatusSchema = z.enum(["open", "acknowledged"]);
+
+export function alertStatus(alert: Pick<AlertRow, "acknowledged_at">) {
+  return alert.acknowledged_at === null ? "open" : "acknowledged";
+}
 
 /** Keeps the valid rows: one malformed row must not hide all the others. */
 export function parseAlertRows(rows: readonly unknown[]): AlertRow[] {

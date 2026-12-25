@@ -1,10 +1,10 @@
 "use client";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { ConnectionStatus, InsertHandlers } from "@/data/realtime";
 import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/browser";
-import { mergeRows } from "@/lib/events";
+import { mergeRows, withoutStale, type ReadRow } from "@/lib/events";
 
 const FLUSH_MS = 250;
 const RETRY_MS = 30_000;
@@ -28,6 +28,9 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
   const [rows, setRows] = useState<T[]>([]);
   const [status, setStatus] = useState<LiveStatus>("connecting");
 
+  // When each row was last changed here, by id.
+  const changedAt = useRef(new Map<string, number>());
+
   // Bumped to start again: the user changed or signed out, or the session could not be read.
   const [generation, setGeneration] = useState(0);
 
@@ -48,17 +51,17 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
     let cancelled = false;
     let stopWatching: (() => void) | undefined;
     let unsubscribe: (() => void) | undefined;
-    let buffer: T[] = [];
+    let buffer: ReadRow<T>[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
 
     // Batch bursts into one render. The channel closes asynchronously, so rows and status changes
     // may still arrive after this was cancelled.
-    const push = (incoming: T[]) => {
+    const push = (incoming: T[], readAt: number) => {
       if (cancelled) return;
-      buffer.push(...incoming);
+      buffer.push(...incoming.map((row) => ({ row, readAt })));
       timer ??= setTimeout(() => {
-        const batch = buffer;
+        const batch = withoutStale(buffer, changedAt.current);
         buffer = [];
         timer = undefined;
         if (cancelled) return;
@@ -79,16 +82,18 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
         setStatus("connecting");
         setGeneration((n) => n + 1);
       });
-      const backfill = () =>
-        source.fetch(client).then(
-          push,
+      const backfill = () => {
+        const readAt = performance.now();
+        return source.fetch(client).then(
+          (found) => push(found, readAt),
           () => !cancelled && setStatus("error"),
         );
+      };
 
       await backfill();
       if (cancelled) return;
       const stop = await source.subscribe(client, userId, {
-        onInsert: (row) => push([row]),
+        onInsert: (row) => push([row], 0),
         onReady: () => void backfill(),
         onStatus: (next) => !cancelled && setStatus(next),
       });
@@ -111,5 +116,11 @@ export function useLiveRows<T extends { id: string }>(source: LiveSource<T>) {
     };
   }, [generation, source]);
 
-  return { rows, status };
+  // Only a row still shown: an answer that arrives after a sign-out must not bring it back.
+  const replaceRow = useCallback((row: T) => {
+    changedAt.current.set(row.id, performance.now());
+    setRows((current) => current.map((r) => (r.id === row.id ? row : r)));
+  }, []);
+
+  return { rows, status, replaceRow };
 }
