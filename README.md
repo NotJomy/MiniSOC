@@ -1,5 +1,7 @@
 # MiniSOC
 
+[![CI](https://github.com/NotJomy/MiniSOC/actions/workflows/ci.yml/badge.svg)](https://github.com/NotJomy/MiniSOC/actions/workflows/ci.yml)
+
 A small, real-time security monitoring platform. Agents send log events over HTTPS, deterministic rules turn them into alerts, and a dashboard shows both as they happen.
 
 **[Open the live demo](https://minisoc.vercel.app)**. No account needed: you attack a simulated server and watch it get caught.
@@ -76,7 +78,10 @@ That is enough for the demo. [DEPLOYMENT](docs/DEPLOYMENT.md) covers private acc
 | `npm run test:agent` | The Python agent: parsing, log rotation, outages, crashes |
 | `npm run test:e2e` | The main flows in Chrome, with several tabs and accounts |
 
-The integration and browser tests need a [separate test project](docs/DEPLOYMENT.md#test-project). Without one, `npm test` runs the unit tests only.
+The integration and browser tests need a [separate test project](docs/DEPLOYMENT.md#test-project). Without one, `npm test` runs the unit tests only, as CI does.
 
 ## Documentation
 [Project](docs/PROJECT.md) · [Architecture](docs/ARCHITECTURE.md) · [Protocol](docs/PROTOCOL.md) · [Database](docs/DATABASE.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) · [Design](DESIGN.md) · [Roadmap](docs/ROADMAP.md) · [Progress](docs/PROGRESS.md)
+
+## License
+[MIT](LICENSE)
