@@ -6,6 +6,12 @@ export const formatTime = (value: TimeValue) => new Date(value).toLocaleTimeStri
 export const formatDay = (value: TimeValue) =>
   new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
+/** With the day and without the year: no row is kept for longer than 90 days. */
+export const formatDateTime = (value: TimeValue) => `${formatDay(value)} ${formatTime(value)}`;
+
+export const formatDate = (value: TimeValue) =>
+  new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
 export function formatDuration(ms: number): string {
   const seconds = Math.max(1, Math.round(ms / 1000));
   if (seconds < 120) return seconds === 1 ? "1 second" : `${seconds} seconds`;

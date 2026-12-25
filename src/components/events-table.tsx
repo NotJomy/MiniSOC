@@ -1,5 +1,7 @@
+import { Cell, DataTable, Row } from "@/components/data-table";
 import { SeverityBadge } from "@/components/severity-badge";
 import type { EventRow } from "@/lib/events";
+import { formatDateTime, formatTime } from "@/lib/time";
 
 type EventsTableProps = {
   events: EventRow[];
@@ -8,51 +10,33 @@ type EventsTableProps = {
   empty?: string;
 };
 
+const headings = ["Time", "Severity", "Message", "Source IP", "User", "Source", "Action", "Outcome"];
+
 export function EventsTable({ events, withDate, empty = "No events yet." }: EventsTableProps) {
+  const time = withDate ? formatDateTime : formatTime;
   return (
-    <div className="overflow-x-auto border">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b bg-muted">
-          <tr>
-            {["Time", "Severity", "Source", "Action", "Outcome", "Source IP", "User", "Message"].map(
-              (heading) => (
-                <th key={heading} className="px-3 py-2 font-medium whitespace-nowrap">
-                  {heading}
-                </th>
-              ),
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {events.length === 0 ? (
-            <tr>
-              <td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">
-                {empty}
-              </td>
-            </tr>
-          ) : (
-            events.map((e) => (
-              <tr key={e.id} className="border-b last:border-0">
-                <td className="px-3 py-2 font-mono whitespace-nowrap">
-                  {withDate
-                    ? new Date(e.ts).toLocaleString()
-                    : new Date(e.ts).toLocaleTimeString()}
-                </td>
-                <td className="px-3 py-2 whitespace-nowrap">
-                  <SeverityBadge severity={e.severity} />
-                </td>
-                <td className="px-3 py-2">{e.source}</td>
-                <td className="px-3 py-2">{e.action}</td>
-                <td className="px-3 py-2">{e.outcome}</td>
-                <td className="px-3 py-2 font-mono">{e.src_ip ?? "—"}</td>
-                <td className="px-3 py-2">{e.user_name ?? "—"}</td>
-                {/* Plain text only: event data is attacker-controlled. */}
-                <td className="max-w-md truncate px-3 py-2">{e.message}</td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+    <DataTable headings={headings} empty={events.length === 0 ? empty : undefined}>
+      {/* Plain text only: event data is attacker-controlled. */}
+      {events.map((e) => (
+        <Row key={e.id} className="tabular:text-[0.9375rem]">
+          <Cell className="font-mono text-[0.95em] whitespace-nowrap">{time(e.ts)}</Cell>
+          <Cell className="whitespace-nowrap">
+            <SeverityBadge severity={e.severity} />
+          </Cell>
+          <Cell wide blank={!e.message} className="wrap-anywhere">
+            <span className="line-clamp-3">{e.message}</span>
+          </Cell>
+          <Cell blank={!e.src_ip} className="font-mono text-[0.95em]">
+            {e.src_ip}
+          </Cell>
+          <Cell blank={!e.user_name} className="wrap-anywhere">
+            {e.user_name}
+          </Cell>
+          <Cell className="stacked:text-sm stacked:text-muted-foreground">{e.source}</Cell>
+          <Cell className="wrap-anywhere stacked:text-sm stacked:text-muted-foreground">{e.action}</Cell>
+          <Cell className="stacked:text-sm stacked:text-muted-foreground">{e.outcome}</Cell>
+        </Row>
+      ))}
+    </DataTable>
   );
 }

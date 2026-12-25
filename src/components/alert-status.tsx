@@ -37,13 +37,14 @@ export function AlertStatus({ alert, onChange }: AlertStatusProps) {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-3 stacked:justify-between tabular:justify-end">
       <span className={open ? "font-medium" : "text-muted-foreground"}>
         {open ? "Open" : "Acknowledged"}
       </span>
       <Button
         variant="outline"
         size="sm"
+        className="stacked:h-11 stacked:px-4"
         disabled={pending}
         onClick={toggle}
         aria-label={`${action}: ${ruleNames[alert.rule_id]}, ${alert.subject}`}

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AttackView, rangeOf } from "@/components/attack-view";
+import { rangeOf } from "@/components/alerts-table";
+import { AttackView } from "@/components/attack-view";
 import type { AlertRow } from "@/lib/alerts";
 import { groupAttacks, type AttackEvent } from "@/lib/attack";
 

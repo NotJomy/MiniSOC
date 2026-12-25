@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { AlertStatus } from "@/components/alert-status";
+import { AlertsTable } from "@/components/alerts-table";
 import { AttackStrip } from "@/components/attack-strip";
-import { SeverityBadge } from "@/components/severity-badge";
-import { ruleNames, type AlertRow } from "@/lib/alerts";
+import type { AlertRow } from "@/lib/alerts";
 import { summarizeAttack, type Attack, type AttackEvent, type AttackSummary } from "@/lib/attack";
-import { historyQuery } from "@/lib/history";
 import { severities } from "@/lib/severity";
-import { formatDay, formatDuration, formatTime, plural } from "@/lib/time";
+import { formatDay, formatDuration, plural } from "@/lib/time";
 import { link } from "@/lib/utils";
 
 const MAX_ALERTS = 5;
@@ -96,28 +94,6 @@ function story(attack: Attack & { events: AttackEvent[] }, summary: AttackSummar
     : sentence;
 }
 
-/** Why the rule fired, with the numbers its alert recorded. */
-function reason(alert: AlertRow) {
-  const user = <bdi>{alert.user_name ?? "an unknown account"}</bdi>;
-  switch (alert.rule_id) {
-    case "port_scan":
-      return <>{plural(alert.event_count, "different port")} denied</>;
-    case "brute_force":
-      return <>{plural(alert.event_count, "failed login")}, the last as {user}</>;
-    case "login_after_brute_force":
-      return <>Signed in as {user} after {plural(alert.event_count, "failure")}</>;
-    case "ingest_quota_reached":
-      return <>Daily storage quota reached</>;
-  }
-}
-
-/** Shortest range of the history that still contains the alert. */
-export function rangeOf(alert: AlertRow, now: number) {
-  const age = now - Date.parse(alert.created_at);
-  // An hour of margin, for a page that stays open.
-  return age < 23 * 3_600_000 ? "24h" : age < 7 * DAY_MS - 3_600_000 ? "7d" : "all";
-}
-
 type AttackAlertsProps = {
   alerts: AlertRow[];
   now: number;
@@ -136,54 +112,7 @@ function AttackAlerts({ alerts, now, onChange }: AttackAlertsProps) {
       <h2 id="attack-alerts" className="mb-3 text-lg font-semibold">
         Alerts from this attack
       </h2>
-      {/* On a phone each row becomes a block; the roles keep it a table for screen readers. */}
-      <table role="table" className="w-full text-left max-md:block">
-        <thead role="rowgroup" className="text-sm text-muted-foreground max-md:sr-only">
-          <tr role="row" className="border-b">
-            {["Severity", "Rule", "Why it fired", "Activity", "Status"].map((heading) => (
-              <th
-                key={heading}
-                role="columnheader"
-                scope="col"
-                className="pr-4 pb-2 font-normal last:pr-0 last:text-right"
-              >
-                {heading}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup" className="max-md:block">
-          {shown.map((alert) => (
-            <tr
-              key={alert.id}
-              role="row"
-              className="border-b max-md:grid max-md:grid-cols-[auto_1fr] max-md:gap-x-3 max-md:gap-y-1 max-md:py-3.5 md:[&>td]:py-2.5 md:[&>td]:pr-4 md:[&>td:last-child]:pr-0"
-            >
-              <td role="cell" className="whitespace-nowrap">
-                <SeverityBadge severity={alert.severity} />
-              </td>
-              <td role="cell">
-                <Link
-                  href={`/alerts?${historyQuery({ range: rangeOf(alert, now), rule: alert.rule_id })}`}
-                  className={`${link} inline-block min-h-6`}
-                >
-                  {ruleNames[alert.rule_id]}
-                </Link>
-              </td>
-              <td role="cell" className="wrap-anywhere max-md:col-span-2">
-                {reason(alert)}
-              </td>
-              <td role="cell" className="font-mono text-[0.95em] text-muted-foreground max-md:col-span-2">
-                <span className="whitespace-nowrap">{formatTime(alert.first_seen)} to</span>{" "}
-                <span className="whitespace-nowrap">{formatTime(alert.last_seen)}</span>
-              </td>
-              <td role="cell" className="max-md:col-span-2 md:[&>div]:justify-end">
-                <AlertStatus alert={alert} onChange={onChange} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <AlertsTable alerts={shown} onChange={onChange} ofAttack={{ now }} />
       {alerts.length > MAX_ALERTS ? (
         <p className="mt-3">
           <Link href="/alerts" className={`${link} inline-block min-h-6`}>

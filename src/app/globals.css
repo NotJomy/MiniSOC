@@ -2,6 +2,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* A table follows its own width, not that of the screen: rows stack when it is narrow. */
+@custom-variant stacked (@container (width < 46rem));
+@custom-variant tabular (@container (width >= 46rem));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
