@@ -20,6 +20,11 @@ describe("AlertsTable", () => {
     expect(text(render(alert({ first_seen: local(4, 23, 58) })))).toContain("4 Dec 23:58:00 to 00:01:00");
   });
 
+  it("names the agent that reached its quota", () => {
+    const page = text(render(alert({ rule_id: "ingest_quota_reached", subject: "db-01 (1a2b3c4d)", user_name: null })));
+    expect(page).toContain("db-01 (1a2b3c4d) This agent filled its daily storage");
+  });
+
   it("renders hostile account names as inert text", () => {
     const html = render(alert({ user_name: "<img src=x onerror=alert(1)>" }));
     expect(html).not.toContain("<img");

@@ -12,6 +12,8 @@ type Step = {
   /** The cells in words. */
   label: string;
   cells: ReactNode[];
+  /** Only the newest events were read: this step may have others. */
+  truncated?: boolean;
   /** Few cells are drawn tall, in one line; many wrap. */
   dense?: boolean;
 };
@@ -64,6 +66,7 @@ function toSteps(summary: AttackSummary): Step[] {
       note: noteOf(portCells, "The rule needs 8 ports in a minute"),
       label: describe(portCells, list.length ? `Ports ${list.join(", ")}` : "Denied connections"),
       cells: draw(portCells),
+      truncated,
       dense: portCells.length > 18,
     });
   }
@@ -75,6 +78,7 @@ function toSteps(summary: AttackSummary): Step[] {
       note: noteOf(failureCells, "The rule needs 5 in 5 minutes"),
       label: describe(failureCells, plural(failures, "failed login")),
       cells: draw(failureCells),
+      truncated,
       dense: failureCells.length > 18,
     });
   }
@@ -186,7 +190,9 @@ function Steps({ steps, fresh, outline }: StepsProps) {
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              These events were already deleted. The number comes from the alert.
+              {step.truncated
+                ? "Too many events to draw this step. The number comes from the alert."
+                : "These events were already deleted. The number comes from the alert."}
             </p>
           )}
           <p className="mt-2 text-sm text-muted-foreground">{step.note}</p>

@@ -56,7 +56,7 @@ export function AlertsTable({ alerts, onChange, withDate, ofAttack, empty = "No 
             )}
           </Cell>
           {ofAttack ? null : (
-            <Cell wide blank={alert.rule_id === "ingest_quota_reached"} className="font-mono text-[0.95em]">
+            <Cell wide className="font-mono text-[0.95em]">
               {alert.subject}
             </Cell>
           )}
@@ -107,7 +107,7 @@ function reason(alert: AlertRow) {
     case "login_after_brute_force":
       return <>Signed in as {user} after {plural(alert.event_count, "failure")}</>;
     case "ingest_quota_reached":
-      return <>An agent filled its daily storage: {plural(alert.event_count, "event")} that day</>;
+      return <>This agent filled its daily storage: {plural(alert.event_count, "event")} that day</>;
   }
 }
 

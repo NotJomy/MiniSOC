@@ -2,8 +2,8 @@
 // Skipped unless NEXT_PUBLIC_SUPABASE_* and SUPABASE_SERVICE_ROLE_KEY are set.
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { fetchRecentAlerts } from "@/data/alerts";
-import { fetchAttackEvents } from "@/data/events";
+import { fetchOverviewAlerts, fetchRecentAlerts } from "@/data/alerts";
+import { fetchAttackEvents, hasEvents } from "@/data/events";
 import { groupAttacks, MAX_ATTACK_EVENTS, summarizeAttack, type Attack } from "@/lib/attack";
 import { deleteUsers, enabled, memberUser, serviceClient, type TestUser } from "./users";
 
@@ -14,6 +14,7 @@ describe.skipIf(!enabled)("events of an attack (real Supabase)", () => {
   let a: TestUser;
   let b: TestUser;
   let attacks: Attack[];
+  let ingest: (events: object[]) => Promise<void>;
   const start = Date.now() - 30 * 60_000;
 
   const row = (second: number, rest: object) => ({
@@ -42,7 +43,7 @@ describe.skipIf(!enabled)("events of an attack (real Supabase)", () => {
       .select("id")
       .single();
     if (agent.error) throw new Error(agent.error.message);
-    const ingest = async (events: object[]) => {
+    ingest = async (events) => {
       const { error } = await service.rpc("ingest_events", { p_agent_id: agent.data.id, p_events: events });
       if (error) throw new Error(error.message);
     };
@@ -89,8 +90,25 @@ describe.skipIf(!enabled)("events of an attack (real Supabase)", () => {
     expect(Date.parse(events[0].ts) - start).toBe(59_900);
   });
 
+  it("keeps an open critical alert that 50 newer ones push out", async () => {
+    // Five failures from each of 50 addresses: one alert each.
+    for (let sent = 0; sent < 50; sent += 20) {
+      const addresses = Array.from({ length: Math.min(20, 50 - sent) }, (_, i) => `198.51.100.${sent + i + 1}`);
+      await ingest(addresses.flatMap((ip) => [1, 2, 3, 4, 5].map((s) => login(1000 + s, "failure", ip))));
+    }
+    const critical = attackOf(IP).alerts.find((alert) => alert.severity === "critical")!;
+    const ids = (alerts: { id: string }[]) => alerts.map((alert) => alert.id);
+    expect(ids(await fetchRecentAlerts(a.c))).not.toContain(critical.id);
+    const shown = await fetchOverviewAlerts(a.c, AbortSignal.timeout(10_000));
+    expect(ids(shown)).toContain(critical.id);
+    expect(groupAttacks(shown)[0].subject).toBe(IP);
+  });
+
   it("shows nothing of A to B, even knowing the address and the time", async () => {
     expect(await fetchRecentAlerts(b.c)).toEqual([]);
     expect(await fetchAttackEvents(b.c, attackOf(IP))).toEqual({ events: [], truncated: false });
+    const signal = AbortSignal.timeout(10_000);
+    expect(await fetchOverviewAlerts(b.c, signal)).toEqual([]);
+    expect([await hasEvents(a.c, signal), await hasEvents(b.c, signal)]).toEqual([true, false]);
   });
 });

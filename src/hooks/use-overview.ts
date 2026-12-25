@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { fetchRecentAlerts } from "@/data/alerts";
-import { fetchAttackEvents } from "@/data/events";
+import { fetchOverviewAlerts } from "@/data/alerts";
+import { fetchAttackEvents, hasEvents } from "@/data/events";
 import { fetchOverview } from "@/data/overview";
 import { ensureSession, getBrowserClient, onUserChange } from "@/data/supabase/browser";
 import type { AlertRow } from "@/lib/alerts";
@@ -21,7 +21,9 @@ export type OverviewData = {
   readAt: number;
   range: OverviewRange;
   stats: Overview;
-  /** The most recent alerts, whatever the range. */
+  /** There is nothing at all, in any range. */
+  empty: boolean;
+  /** The most recent alerts and the open critical ones, whatever the range. */
   alerts: AlertRow[];
   /** The attack to show, with its events. */
   attack: (Attack & { events: AttackEvent[]; truncated: boolean }) | undefined;
@@ -30,11 +32,11 @@ export type OverviewData = {
 type OverviewState = {
   /** Last good answer and its range, which may still be the previous one. */
   data: OverviewData | undefined;
-  /** The last request failed: `data` may be out of date. */
-  failed: boolean;
+  /** Range whose last request failed: `data` may be out of date. */
+  failed: OverviewRange | undefined;
 };
 
-const initial: OverviewState = { data: undefined, failed: false };
+const initial: OverviewState = { data: undefined, failed: undefined };
 
 /** Polls the aggregates, alerts and main attack of the current user. Hidden tabs do not poll; they refresh when shown. */
 export function useOverview(range: OverviewRange) {
@@ -94,22 +96,24 @@ export function useOverview(range: OverviewRange) {
         const readAt = performance.now();
         const [stats, alerts] = await Promise.all([
           fetchOverview(client, range, signal),
-          fetchRecentAlerts(client, signal),
+          fetchOverviewAlerts(client, signal),
         ]);
         const last = lastRef.current?.userId === userId ? lastRef.current : undefined;
         const known = new Set(last?.alerts.map((alert) => alert.id));
         const attack = selectAttack(groupAttacks(alerts), last?.attack, known);
+        const empty =
+          alerts.length === 0 && stats.totals.events === 0 && !(await hasEvents(client, signal));
         const found = attack && (await fetchAttackEvents(client, attack, signal));
         if (cancelled) return;
         const shown = attack && found && { ...attack, ...found };
-        const next = { userId, readAt: askedAt, range, stats, alerts, attack: shown };
+        const next = { userId, readAt: askedAt, range, stats, empty, alerts, attack: shown };
         lastRef.current = next;
         setState((s) => ({
           data: withChanges(next, readAt, s.data?.alerts ?? [], changedAt.current),
-          failed: false,
+          failed: undefined,
         }));
       } catch {
-        if (!cancelled) setState((s) => ({ ...s, failed: true }));
+        if (!cancelled) setState((s) => ({ ...s, failed: range }));
       }
       loading = false;
       if (cancelled) return;
@@ -139,7 +143,8 @@ export function useOverview(range: OverviewRange) {
     );
   }, []);
 
-  return { ...state, refresh, replaceAlert };
+  // Another range has not failed until its own request does.
+  return { data: state.data, failed: state.failed === range, refresh, replaceAlert };
 }
 
 /** Puts the alerts changed here since `readAt` back in both places where they are shown. */

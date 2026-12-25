@@ -64,6 +64,9 @@ describe("AttackView", () => {
     expect(text(render([scan], [], { now: NOW + 3 * 86_400_000 }))).toContain("On 10 Jan, over");
     expect(text(render([brute], failures(), { truncated: true }))).toContain("failed at least 6 logins");
     expect(text(render([scan]))).toContain("already deleted");
+    const cut = text(render([scan, brute], failures(), { truncated: true })); // no probe among the events read
+    expect(cut).toContain("Too many events to draw this step");
+    expect(cut).not.toContain("already deleted");
     const done = { acknowledged_at: at(20) };
     expect(text(render([{ ...scan, ...done }]))).toContain("Its alert is acknowledged.");
     expect(text(render([{ ...scan, ...done }, { ...brute, ...done }]))).toContain("All its alerts are acknowledged.");

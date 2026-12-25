@@ -73,6 +73,12 @@ describe("groupAttacks", () => {
     expect(attacks[0].alerts[0].rule_id).toBe("port_scan"); // from old to new
   });
 
+  it("orders alerts with equal times the same way in every reading", () => {
+    const pair = [alert("brute_force", 0, 5), alert("login_after_brute_force", 0, 5)];
+    const ids = (alerts: AlertRow[]) => groupAttacks(alerts)[0].alerts.map((a) => a.id);
+    expect(ids(pair)).toEqual(ids([...pair].reverse()));
+  });
+
   it("does not shorten an attack when a later alert ends before", () => {
     const [attack] = groupAttacks([alert("brute_force", 0, 200), alert("port_scan", 10, 20)]);
     expect(attack.to).toBe(at(200));
@@ -156,6 +162,16 @@ describe("summarizeAttack", () => {
     });
     const nameless = { ...access, user_name: null };
     expect(summary([nameless], [event(9, { user_name: null })]).outcome).toBe("other_access");
+  });
+
+  it("does not take a typo after the sign-in, or a failure long before, for a guessed account", () => {
+    const access = alert("login_after_brute_force", 0, 10, { user_name: "alice" });
+    const [attack] = groupAttacks([access]);
+    const root = [1, 2, 3, 4, 5].map((s) => event(s, { user_name: "root" }));
+    const outcome = (second: number) =>
+      summarizeAttack(attack, [...root, event(second, { user_name: "alice" })], false).outcome;
+    expect([130, -291].map(outcome)).toEqual(["other_access", "other_access"]);
+    expect([9, 10, -290].map(outcome)).toEqual(["access", "access", "access"]);
   });
 
   it("says no more than its alerts: failures or ports below the threshold are left out", () => {

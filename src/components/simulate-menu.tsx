@@ -62,12 +62,12 @@ type SimulateMenuProps = { label: string; pending: boolean; onRun: (scenario: Sc
 export function SimulateMenu({ label, pending, onRun }: SimulateMenuProps) {
   return (
     <Menu.Root>
-      <Menu.Trigger disabled={pending} render={<Button variant="outline" size="lg" />}>
+      <Menu.Trigger disabled={pending} render={<Button variant="outline" size="lg" className="max-md:h-11" />}>
         {pending ? "Running…" : label}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner align="end" sideOffset={8} className="z-20">
-          <Menu.Popup className="w-96 max-w-[calc(100vw-2rem)] rounded-lg border border-input bg-popover p-1.5 shadow-xl shadow-black/40 outline-none">
+          <Menu.Popup className="max-h-(--available-height) w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-input bg-popover p-1.5 shadow-xl shadow-black/40 outline-none">
             {scenarios.map((scenario) => (
               <Menu.Item
                 key={scenario.id}

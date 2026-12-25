@@ -81,6 +81,13 @@ export async function fetchAttackEvents(
   };
 }
 
+/** Whether the caller has any event, of any age. */
+export async function hasEvents(client: SupabaseClient, signal: AbortSignal): Promise<boolean> {
+  const { data, error } = await client.from("events").select("id").limit(1).abortSignal(signal);
+  if (error) throw new Error("Could not load events");
+  return data.length > 0;
+}
+
 export function subscribeToEvents(
   client: SupabaseClient,
   userId: string,

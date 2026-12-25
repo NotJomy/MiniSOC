@@ -56,7 +56,8 @@ export function groupAttacks(alerts: readonly AlertRow[]): Attack[] {
   const latest = new Map<string, Attack>(); // last attack of each address
   const inOrder = alerts
     .filter((alert) => alert.rule_id !== "ingest_quota_reached") // its subject is an agent
-    .sort((a, b) => compareTimes(a.first_seen, b.first_seen));
+    // Alerts of one batch share their times: the id keeps their order the same in every reading.
+    .sort((a, b) => compareTimes(a.first_seen, b.first_seen) || (a.id < b.id ? -1 : 1));
   for (const alert of inOrder) {
     const attack = latest.get(alert.subject);
     if (attack && Date.parse(alert.first_seen) - Date.parse(attack.to) <= ATTACK_GAP_MS) {
@@ -164,8 +165,17 @@ export function summarizeAttack(
     ? sorted.filter((e) => e.category === "network" && e.outcome === "deny" && PORT.test(e.port ?? ""))
     : [];
 
-  const guessed = (user: string | null) => user !== null && failed.some((e) => e.user_name === user);
-  const intrusion = accesses.findLast((a) => guessed(a.user_name));
+  // As the rule does: only failures of that account in the 5 minutes before the sign-in. A typo of
+  // its owner afterwards proves nothing.
+  const guessed = ({ user_name, last_seen }: AlertRow) =>
+    user_name !== null &&
+    failed.some(
+      (e) =>
+        e.user_name === user_name &&
+        compareTimes(e.ts, last_seen) <= 0 &&
+        Date.parse(last_seen) - Date.parse(e.ts) <= ATTACK_GAP_MS,
+    );
+  const intrusion = accesses.findLast(guessed);
   const access = intrusion ?? accesses.at(-1);
   const perEvent = failed.length + probes.length <= MAX_EVENT_CELLS;
 

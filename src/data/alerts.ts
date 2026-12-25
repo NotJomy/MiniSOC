@@ -29,6 +29,25 @@ export async function fetchRecentAlerts(
   return parseAlertRows(data);
 }
 
+/** The newest alerts, plus the open critical ones that a flood of others would leave out. */
+export async function fetchOverviewAlerts(
+  client: SupabaseClient,
+  signal: AbortSignal,
+): Promise<AlertRow[]> {
+  const critical = client
+    .from("alerts")
+    .select(COLUMNS)
+    .eq("severity", "critical")
+    .is("acknowledged_at", null)
+    .order("created_at", { ascending: false })
+    .limit(MAX_LIVE_ALERTS)
+    .abortSignal(signal);
+  const [recent, { data, error }] = await Promise.all([fetchRecentAlerts(client, signal), critical]);
+  if (error) throw new Error("Could not load alerts");
+  const known = new Set(recent.map((alert) => alert.id));
+  return [...recent, ...parseAlertRows(data).filter((alert) => !known.has(alert.id))];
+}
+
 /** One page of the alert history, newest first. RLS limits it to the caller's own alerts. */
 export async function fetchAlertPage(
   client: SupabaseClient,

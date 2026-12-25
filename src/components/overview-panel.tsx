@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { AttackView } from "@/components/attack-view";
 import { FirstVisit } from "@/components/first-visit";
 import { BucketTable, EventTotals, Sources } from "@/components/overview-parts";
@@ -31,19 +31,24 @@ const EventsChart = dynamic(() => import("@/components/events-chart").then((m) =
 const RETRY = `Trying again every ${OVERVIEW_POLL_MS / 1000} seconds.`;
 
 /** A simulation the visitor ran, and the alerts there were before. */
-type Run = { scenario: Scenario; at: number; before: ReadonlySet<string> };
+type Run = { userId: string; scenario: Scenario; at: number; before: ReadonlySet<string> };
 
 export function OverviewPanel() {
   const range = parseOverviewRange(useSearchParams().get("range"));
   const { data, failed, refresh, replaceAlert } = useOverview(range);
   const session = useSessionInfo();
   const { run, pending, error } = useSimulation();
-  const [last, setLast] = useState<Run>();
+  const [lastRun, setLast] = useState<Run>();
+
+  // Next keeps the pages you leave: an old result must not be told again on return.
+  useLayoutEffect(() => () => setLast(undefined), []);
 
   async function simulate(scenario: Scenario) {
-    const before = new Set(data?.alerts.map((alert) => alert.id));
+    if (!data) return;
+    const { userId } = data;
+    const before = new Set(data.alerts.map((alert) => alert.id));
     if (!(await run(scenario.id))) return;
-    setLast({ scenario, at: Date.now(), before });
+    setLast({ userId, scenario, at: Date.now(), before });
     refresh();
   }
 
@@ -61,10 +66,11 @@ export function OverviewPanel() {
   }
 
   const demo = session.mode === "demo";
+  const last = lastRun?.userId === data.userId ? lastRun : undefined;
   const newAlerts = last ? data.alerts.filter((alert) => !last.before.has(alert.id)) : [];
   const fresh = data.attack?.alerts.some((alert) => newAlerts.includes(alert)) ?? false;
   const simulation = demo ? (
-    <p role="status" className="mb-6 max-w-[80ch] text-muted-foreground empty:hidden">
+    <p role="status" className="mb-6 max-w-[80ch] text-muted-foreground empty:sr-only">
       {last ? describeRun(last, data.readAt, newAlerts.length) : null}
       {newAlerts.length > 0 && !fresh ? " A more serious attack stays on screen; the new one is in Alerts." : null}
     </p>
@@ -90,60 +96,63 @@ export function OverviewPanel() {
     </>
   );
 
-  if (demo && data.alerts.length === 0 && data.stats.totals.events === 0) {
-    return (
-      <>
-        {simulation}
-        {problem}
-        <FirstVisit pending={pending} onRun={simulate} />
-      </>
-    );
-  }
-
+  const first = demo && data.empty;
   const quota = data.alerts.find(
     (alert) => alert.rule_id === "ingest_quota_reached" && alert.acknowledged_at === null,
   );
   const attacks = groupAttacks(data.alerts).length;
   return (
     <>
-      <div className="mb-6 flex min-h-10 items-center justify-between gap-4">
-        <p className="text-sm text-muted-foreground">
-          {failed ? "Not updating since " : "Updated at "}
-          <span className="font-mono">{formatTime(data.readAt)}</span>
-          {failed ? "" : `, every ${OVERVIEW_POLL_MS / 1000} seconds`}
-        </p>
-        {demo ? <SimulateMenu label="Run another attack" pending={pending} onRun={simulate} /> : null}
-      </div>
+      {first ? null : (
+        <div className="mb-6 flex min-h-10 items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground">
+            {failed ? "Not updating since " : "Updated at "}
+            <span className="font-mono">{formatTime(data.readAt)}</span>
+            {failed ? "" : `, every ${OVERVIEW_POLL_MS / 1000} seconds`}
+          </p>
+          {demo ? <SimulateMenu label="Run another attack" pending={pending} onRun={simulate} /> : null}
+        </div>
+      )}
+      {/* Always in this place: screen readers only announce changes inside an existing region. */}
       {simulation}
       {problem}
-      {quota ? (
-        <p className="mb-6">
-          <b className="font-semibold">An agent reached its daily storage quota</b> on{" "}
-          {formatDay(quota.created_at)}, and its new events were refused.{" "}
-          <Link href="/alerts" className={link}>
-            See the alert
-          </Link>
-        </p>
-      ) : null}
-      {data.attack ? (
-        <AttackView
-          key={data.attack.alerts[0].id}
-          attack={data.attack}
-          now={data.readAt}
-          fresh={fresh}
-          onAlertChange={replaceAlert}
-        />
+      {first ? (
+        <FirstVisit pending={pending} onRun={simulate} />
       ) : (
-        <NoAttack demo={demo} events={data.stats.totals.events} range={data.range} />
+        <>
+          {quota ? (
+            <p className="mb-6">
+              <b className="font-semibold">
+                Agent <bdi>{quota.subject}</bdi> reached its daily storage quota
+              </b>{" "}
+              on{" "}
+              {formatDay(quota.created_at)}, and its new events were refused.{" "}
+              <Link href="/alerts" className={link}>
+                See the alert
+              </Link>
+            </p>
+          ) : null}
+          {data.attack ? (
+            <AttackView
+              key={data.attack.alerts[0].id}
+              attack={data.attack}
+              now={data.readAt}
+              fresh={fresh}
+              onAlertChange={replaceAlert}
+            />
+          ) : (
+            <NoAttack demo={demo} events={data.stats.totals.events} range={data.range} />
+          )}
+          {attacks > 1 ? (
+            <p className="mt-4">
+              <Link href="/alerts" className={`${link} inline-block min-h-6`}>
+                {plural(attacks - 1, "other attack")} in your latest alerts
+              </Link>
+            </p>
+          ) : null}
+          <Received data={data} range={failed ? data.range : range} />
+        </>
       )}
-      {attacks > 1 ? (
-        <p className="mt-4">
-          <Link href="/alerts" className={`${link} inline-block min-h-6`}>
-            {plural(attacks - 1, "other attack")} in your latest alerts
-          </Link>
-        </p>
-      ) : null}
-      <Received data={data} range={failed ? data.range : range} />
     </>
   );
 }
@@ -159,7 +168,7 @@ function Notice({ onRetry, children }: { onRetry: () => void; children: React.Re
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-input bg-card px-4 py-3">
       <p role="alert">{children}</p>
-      <Button variant="outline" onClick={onRetry}>
+      <Button variant="outline" className="max-md:h-11" onClick={onRetry}>
         Retry now
       </Button>
     </div>
@@ -195,7 +204,7 @@ function NoAttack({ demo, events, range }: NoAttackProps) {
             rules look for three patterns, so this does not prove that nothing happened.
           </>
         ) : demo ? (
-          "No events in this range."
+          `No events in the ${overviewRanges[range].toLowerCase()}. Choose a longer range to see the older ones.`
         ) : (
           <>
             No events in the {overviewRanges[range].toLowerCase()}. Check that{" "}
