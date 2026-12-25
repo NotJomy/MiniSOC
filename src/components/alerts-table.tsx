@@ -49,8 +49,9 @@ export function AlertsTable({ alerts, onChange, withDate, empty = "No alerts yet
                 {/* Plain text only: the user name comes from attacker-controlled events. */}
                 <td className="max-w-xs truncate px-3 py-2">{a.user_name ?? "—"}</td>
                 <td className="px-3 py-2 font-mono">{a.event_count}</td>
-                <td className="px-3 py-2 font-mono whitespace-nowrap">
-                  {start(a.first_seen)} – {time(a.last_seen)}
+                <td className="px-3 py-2 font-mono">
+                  <span className="whitespace-nowrap">{start(a.first_seen)} –</span>{" "}
+                  <span className="whitespace-nowrap">{time(a.last_seen)}</span>
                 </td>
                 <td className="px-3 py-2 whitespace-nowrap">
                   <AlertStatus alert={a} onChange={onChange} />

@@ -11,7 +11,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <SessionMenu />
         </div>
       </aside>
-      <main className="flex-1 p-6">{children}</main>
+      {/* min-w-0: a wide table scrolls inside its box instead of widening the page. */}
+      <main className="min-w-0 flex-1 p-6">{children}</main>
     </div>
   );
 }
