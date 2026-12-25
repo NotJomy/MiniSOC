@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ensureSession } from "@/data/supabase/browser";
 import { useSessionInfo } from "@/hooks/use-session-info";
+import { useSimulation } from "@/hooks/use-simulation";
 import type { ScenarioId } from "@/lib/simulate";
 
 // After an alert, a rule stays silent for its source for one window (docs/DATABASE.md).
@@ -35,32 +35,14 @@ const scenarios: { id: ScenarioId; label: string; result: string }[] = [
 
 export function SimulateControls({ onSimulated }: { onSimulated?: () => void }) {
   const session = useSessionInfo();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
+  const { run, pending, error } = useSimulation();
   const [result, setResult] = useState<string>();
 
   async function simulate({ id, result }: (typeof scenarios)[number]) {
-    setPending(true);
-    setError(undefined);
     setResult(undefined);
-    try {
-      await ensureSession();
-      const response = await fetch("/api/demo/simulate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scenario: id }),
-      });
-      if (response.status === 429) setError("Too many simulations. Wait a minute and try again.");
-      else if (!response.ok) setError("The simulation could not be run.");
-      else {
-        setResult(result);
-        onSimulated?.();
-      }
-    } catch {
-      setError("The simulation could not be run.");
-    } finally {
-      setPending(false);
-    }
+    if (!(await run(id))) return;
+    setResult(result);
+    onSimulated?.();
   }
 
   // The database rejects demo writes from private accounts; do not offer them.
