@@ -15,12 +15,16 @@ import {
 const COLUMNS =
   "id, created_at, rule_id, severity, subject, event_count, first_seen, last_seen, user_name, acknowledged_at";
 
-export async function fetchRecentAlerts(client: SupabaseClient): Promise<AlertRow[]> {
-  const { data, error } = await client
+export async function fetchRecentAlerts(
+  client: SupabaseClient,
+  signal?: AbortSignal,
+): Promise<AlertRow[]> {
+  const query = client
     .from("alerts")
     .select(COLUMNS)
     .order("created_at", { ascending: false })
     .limit(MAX_LIVE_ALERTS);
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
   if (error) throw new Error("Could not load alerts");
   return parseAlertRows(data);
 }
