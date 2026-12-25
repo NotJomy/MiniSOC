@@ -4,10 +4,10 @@ import { SessionMenu } from "@/components/session-menu";
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="border-b bg-sidebar p-4 md:w-56 md:border-r md:border-b-0">
-        <div className="mb-4 font-mono text-sm font-semibold tracking-tight">MiniSOC</div>
+      <aside className="flex flex-col gap-2 bg-sidebar px-4 py-3 md:sticky md:top-0 md:h-screen md:w-52 md:shrink-0 md:gap-7 md:overflow-y-auto md:px-3 md:py-6">
+        <div className="text-xl font-bold tracking-tight md:px-3">MiniSOC</div>
         <NavLinks />
-        <div className="mt-4">
+        <div className="md:mt-auto md:px-3">
           <SessionMenu />
         </div>
       </aside>

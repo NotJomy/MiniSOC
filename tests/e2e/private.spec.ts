@@ -31,7 +31,7 @@ test("signing out in one tab leaves nothing of the account in the others", async
   await leaving.goto("/overview");
   await expect(leaving.getByText(user.email)).toBeVisible();
   await leaving.getByRole("button", { name: "Sign out" }).click();
-  await expect(leaving.getByText("Demo mode")).toBeVisible();
+  await expect(leaving.getByText("Demo session")).toBeVisible();
 
   for (const page of [live, history]) {
     await expect(page.getByText(PRIVATE_NAME)).toHaveCount(0);

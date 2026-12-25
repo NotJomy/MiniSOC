@@ -4,7 +4,7 @@ import { rows, watchErrors } from "./helpers";
 test("a visitor simulates an attack, sees it live and acknowledges an alert", async ({ page, context, browser }) => {
   const errors = watchErrors(page);
   await page.goto("/events");
-  await expect(page.getByText("Demo mode")).toBeVisible();
+  await expect(page.getByText("Demo session")).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Live" })).toBeVisible();
 
   // A second tab that only listens: what appears in it came over the WebSocket.

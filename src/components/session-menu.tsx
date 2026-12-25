@@ -11,12 +11,16 @@ export function SessionMenu() {
 
   if (session.mode === "demo") {
     return (
-      <p className="px-3 text-xs text-muted-foreground">
-        Demo mode ·{" "}
-        <Link href="/login" className="underline underline-offset-4 hover:text-foreground">
+      <div className="text-sm text-muted-foreground">
+        <p className="font-semibold text-foreground">Demo session</p>
+        <p>Simulated data that only you can see.</p>
+        <Link
+          href="/login"
+          className="inline-block py-1 text-foreground underline decoration-input underline-offset-4 hover:decoration-current"
+        >
           Sign in
         </Link>
-      </p>
+      </div>
     );
   }
 
@@ -28,11 +32,11 @@ export function SessionMenu() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-2 px-3 text-xs text-muted-foreground">
+    <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
       <span className="max-w-full truncate" title={session.email}>
         {session.email}
       </span>
-      <Button variant="outline" size="xs" onClick={leave}>
+      <Button variant="outline" size="sm" onClick={leave}>
         Sign out
       </Button>
     </div>
