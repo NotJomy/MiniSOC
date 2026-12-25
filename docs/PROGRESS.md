@@ -65,6 +65,7 @@ M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual red
 - M7.2 redesign, plan approved 2026-12-24 (a: base style, b: attack data, c: Overview, d: other pages, e: verification). M7.2a done: one dark theme, Atkinson Hyperlegible, new severity colors checked for contrast and color blindness, visible keyboard focus, new side navigation.
 - M7.2b data of the attack (`src/lib/attack.ts`, no interface yet): alerts of one address up to 5 minutes apart are one attack; it includes events that arrived while the rules were silent, and claims an intrusion only into an account that was being guessed. No migrations. 179 unit + 84 integration + 3 E2E tests pass.
 - M7.2c the new Overview: first visit with one main action, the attack step by step with its alerts, then everything received in the range (default now the last hour). 188 unit + 6 E2E tests pass. An E2E run uses about 8 anonymous sign-ins and an integration run 6: several runs in an hour reach the limit of Supabase (30), and the tests fail with 429.
+- M7.2d the other pages: one table for events, alerts and agents that stacks its rows when it has little width (no sideways scrolling), one menu to run attacks, one time format, larger controls on phones. 193 unit + 6 E2E tests pass; checked in headless Chrome from 390 to 1440 px, agents included.
 
 ## Decisions
 - M6: real events kept 30 days and alerts 90, plus a daily storage quota per agent; CSP keeps `'unsafe-inline'` as an accepted risk; open/acknowledged alerts go in a mini-milestone before M7.
@@ -81,4 +82,4 @@ M7 (portfolio polish), plan approved 2026-12-24: M7.1 E2E tests, M7.2 visual red
 - Confirm Vercel Hobby non-commercial wording. Secret-scanning hook still undecided.
 
 ## Next
-M7.2d — the other pages.
+M7.2e — verification and close of the redesign.
