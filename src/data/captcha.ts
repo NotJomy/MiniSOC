@@ -64,6 +64,7 @@ export async function getCaptchaToken(signal?: AbortSignal): Promise<string | un
       widgetId = turnstile.render(box, {
         sitekey,
         appearance: "interaction-only",
+        theme: "dark", // the default follows the system, and this site is always dark
         retry: "never", // callers have their own retry
         callback: resolve,
         "before-interactive-callback": () => {

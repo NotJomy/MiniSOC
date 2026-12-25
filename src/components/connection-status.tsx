@@ -11,7 +11,14 @@ const statusLabel: Record<LiveStatus, string> = {
 export function ConnectionStatusLine({ status, summary }: { status: LiveStatus; summary: string }) {
   return (
     <p className="mb-3 flex items-center gap-2 text-sm" role="status">
-      <span className={cn("size-2", status === "live" ? "bg-emerald-500" : "bg-amber-500")} />
+      {/* Filled when live, outline while connecting. */}
+      <span
+        className={cn(
+          "size-2 rounded-full border border-foreground",
+          status === "live" && "bg-foreground",
+          status === "error" && "border-destructive bg-destructive",
+        )}
+      />
       {statusLabel[status]}
       <span className="text-muted-foreground">· {summary}</span>
     </p>

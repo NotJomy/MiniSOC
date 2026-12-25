@@ -3,11 +3,12 @@ import { cn } from "@/lib/utils";
 
 const headings = ["Status", "Name", "Token", "Last seen", "Created"];
 
+/** Filled: working. Outline: not reporting. Colors are kept for severity and errors. */
 const statuses: Record<AgentStatus, { label: string; dot: string }> = {
-  online: { label: "Online", dot: "bg-emerald-500" },
-  stale: { label: "Stale", dot: "bg-amber-500" },
-  never_seen: { label: "Never seen", dot: "bg-muted-foreground/40" },
-  revoked: { label: "Revoked", dot: "bg-destructive" },
+  online: { label: "Online", dot: "border-foreground bg-foreground" },
+  stale: { label: "Stale", dot: "border-foreground" },
+  never_seen: { label: "Never seen", dot: "border-dashed border-muted-foreground" },
+  revoked: { label: "Revoked", dot: "border-destructive bg-destructive" },
 };
 
 export function AgentsTable({ agents }: { agents: AgentView[] }) {
@@ -41,7 +42,7 @@ export function AgentsTable({ agents }: { agents: AgentView[] }) {
               >
                 <td className="px-3 py-2 whitespace-nowrap">
                   <span className="flex items-center gap-2">
-                    <span className={cn("size-2 rounded-full", statuses[agent.status].dot)} />
+                    <span className={cn("size-2 rounded-full border", statuses[agent.status].dot)} />
                     {statuses[agent.status].label}
                   </span>
                 </td>
